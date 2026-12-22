@@ -68,6 +68,8 @@ class TestLumaAdaptAndEvolve(unittest.TestCase):
         self.assertIn("origin-toast", page)
         self.assertIn("target = 'avci'", page)
         self.assertIn("Upgrade Inbox", page)
+        self.assertIn("Content-Security-Policy", page)
+        self.assertIn("navigator.clipboard", page)
 
         code, _, _ = self.run_cli(["profile", "reset"])
         self.assertEqual(code, 0)
@@ -152,6 +154,28 @@ class TestLumaAdaptAndEvolve(unittest.TestCase):
         self.assertEqual(res.returncode, 0)
         self.assertIn("Luma Updater", res.stdout)
         self.assertIn("way_of_avci", res.stdout)
+
+    def test_cli_backup_and_restore(self) -> None:
+        self.run_cli(["init", "--non-interactive", "--name", "Equinox", "--lang", "en", "--domain", "software"])
+        self.run_cli(["task", "add", "Keep this task"])
+        backup_zip = Path(self._tmp.name) / "manual-backup.zip"
+
+        code, out, _ = self.run_cli(["backup", "--output", str(backup_zip)])
+        self.assertEqual(code, 0)
+        self.assertIn("Backup saved", out)
+        self.assertTrue(backup_zip.is_file())
+
+        # Mutate state after backup
+        self.run_cli(["profile", "set", "name", "Changed"])
+        self.run_cli(["task", "add", "Temporary task"])
+
+        code, out, _ = self.run_cli(["restore", str(backup_zip)])
+        self.assertEqual(code, 0)
+        self.assertIn("Restored backup", out)
+        self.assertEqual(luma_profile.load_profile()["name"], "Equinox")
+        _, tasks_out, _ = self.run_cli(["task", "list"])
+        self.assertIn("Keep this task", tasks_out)
+        self.assertNotIn("Temporary task", tasks_out)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,7 @@
 # Luma Ecosystem
 
+> **Türkçe** | [English](./README.en.md)
+
 Günlük yaşam, web araştırması, masaüstü otomasyonu, belge/sunum üretimi ve sade teknik destek için tasarlanmış **yerel-öncelikli kişisel AI araç ekosistemi**.
 
 **Antigravity**, **Codex**, **Claude Code**, **Cursor** ve **Windsurf** ile yerel olarak çalışır; **macOS**, **Linux** ve **Windows** desteklidir.

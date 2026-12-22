@@ -1,4 +1,4 @@
-import os, sqlite3, tempfile, unittest, subprocess, runpy
+import os, sqlite3, tempfile, unittest, subprocess, zipfile, runpy
 from pathlib import Path
 
 core = Path(__file__).resolve().parents[1] / "luma-core"
@@ -38,3 +38,21 @@ class TestCore(unittest.TestCase):
             self.assertEqual((dest / "extensions/test.md").read_text(), "örnek")
             self.assertFalse((dest / "extensions/link").exists())
             self.assertFalse((dest / "extensions/cookies.json").exists())
+
+    def test_restore_blocks_zip_slip(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            store = root / "backups/core"
+            store.mkdir(parents=True)
+            bad_zip = store / "2026-12-22.zip"
+            with zipfile.ZipFile(bad_zip, "w") as z:
+                z.writestr("../escape.txt", "boom")
+            dest = root / "out"
+            rc = subprocess.run(
+                [core, "restore", "2026-12-22", dest],
+                env=dict(os.environ, LUMA_LIFE_HOME=t),
+                capture_output=True,
+            ).returncode
+            self.assertNotEqual(rc, 0)
+            self.assertFalse((root / "escape.txt").exists())
+            self.assertFalse(dest.exists())

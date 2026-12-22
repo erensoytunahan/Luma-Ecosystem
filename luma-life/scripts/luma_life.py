@@ -10,9 +10,12 @@ import json
 import math
 import os
 import re
+import shutil
 import sqlite3
 import sys
+import tempfile
 import webbrowser
+import zipfile
 from pathlib import Path
 
 _SCRIPT_DIR = str(Path(__file__).resolve().parent)
@@ -569,7 +572,9 @@ def cmd_dashboard(args: argparse.Namespace) -> int:
         else f'<li class="empty">{t_copy["no_inbox"]}</li>'
     )
     prompts_html = "\n".join(
-        f'<li class="prompt-item">{html.escape(p)}</li>' for p in prompts[:3]
+        f'<li class="prompt-item" role="button" tabindex="0" data-prompt="{html.escape(p)}" '
+        f'title="Click to copy">{html.escape(p)}</li>'
+        for p in prompts[:3]
     )
 
     profile_name = html.escape(str(profile.get("name") or "—"))
@@ -583,6 +588,7 @@ def cmd_dashboard(args: argparse.Namespace) -> int:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';">
 <title>{t_copy['title']} ({today})</title>
 <style>
   :root {{
@@ -617,7 +623,9 @@ def cmd_dashboard(args: argparse.Namespace) -> int:
   .card h2 {{ margin: 0 0 14px; font-size: 1.08rem; }}
   ul.list {{ list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }}
   li.item {{ display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); }}
-  .prompt-item {{ padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--border); font-size: 0.9rem; color: var(--text); }}
+  .prompt-item {{ padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--border); font-size: 0.9rem; color: var(--text); cursor: pointer; transition: border-color 0.2s ease; }}
+  .prompt-item:hover, .prompt-item:focus {{ border-color: var(--accent); outline: none; }}
+  .prompt-item.copied {{ border-color: var(--ok); color: var(--ok); }}
   .title {{ flex: 1; }}
   .due {{ color: var(--muted); font-size: 0.82rem; white-space: nowrap; }}
   .badge {{ font-size: 0.72rem; text-transform: uppercase; font-weight: 700; padding: 3px 8px; border-radius: 999px; }}
@@ -732,6 +740,33 @@ def cmd_dashboard(args: argparse.Namespace) -> int:
     document.body.classList.toggle('light');
     localStorage.setItem('luma_theme', document.body.classList.contains('light') ? 'light' : 'dark');
   }}
+  const copiedLabel = {json.dumps("Copied!" if use_en else "Kopyalandı!")};
+  document.querySelectorAll('.prompt-item').forEach(el => {{
+    const copyPrompt = () => {{
+      const text = el.dataset.prompt || '';
+      if (!text) return;
+      const done = () => {{
+        el.textContent = copiedLabel + ' — ' + text;
+        el.classList.add('copied');
+        setTimeout(() => {{ el.textContent = text; el.classList.remove('copied'); }}, 1600);
+      }};
+      if (navigator.clipboard && navigator.clipboard.writeText) {{
+        navigator.clipboard.writeText(text).then(done).catch(done);
+      }} else {{
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try {{ document.execCommand('copy'); }} catch (e) {{}}
+        document.body.removeChild(ta);
+        done();
+      }}
+    }};
+    el.addEventListener('click', copyPrompt);
+    el.addEventListener('keydown', (ev) => {{
+      if (ev.key === 'Enter' || ev.key === ' ') {{ ev.preventDefault(); copyPrompt(); }}
+    }});
+  }});
   console.debug("way_of_avci · avci (avcomr) & Orbit");
   (() => {{
     let buf = '';
@@ -857,6 +892,62 @@ def cmd_evolve(args: argparse.Namespace) -> int:
         print(f"[OK] Rolled back snapshot: {result['snapshot_id']} ({result['restored_entries']} entries)")
         return 0
     raise ValueError(f"Unknown evolve action: {action}")
+
+
+def cmd_backup(args: argparse.Namespace) -> int:
+    snapshot = luma_evolve.create_snapshot("manual")
+    if args.output:
+        dest = Path(args.output).expanduser()
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(snapshot["path"], dest)
+        print(f"[OK] Backup saved: {dest}")
+    else:
+        print(f"[OK] Backup saved: {snapshot['path']}")
+    print(f"     Snapshot ID : {snapshot['id']}")
+    return 0
+
+
+def cmd_restore(args: argparse.Namespace) -> int:
+    target = args.target.strip()
+    zip_path = Path(target).expanduser()
+    if zip_path.suffix.lower() == ".zip" and zip_path.is_file():
+        base = state_dir()
+        allowed_prefixes = ("profile.json", "luma.db", "custom-skills/", "custom-templates/", "custom-rules/")
+        with zipfile.ZipFile(zip_path, "r") as zf:
+            if zf.testzip():
+                raise ValueError("Backup archive is corrupted.")
+            infos = zf.infolist()
+            for info in infos:
+                norm = info.filename.replace("\\", "/")
+                is_symlink = ((info.external_attr >> 16) & 0o170000) == 0o120000
+                if is_symlink or norm.startswith("/") or ".." in Path(norm).parts:
+                    raise ValueError(f"Unsafe archive entry blocked: {info.filename}")
+                if not any(norm == p or norm.startswith(p) for p in allowed_prefixes):
+                    raise ValueError(f"Unexpected archive entry blocked: {info.filename}")
+
+            for folder_name in ("custom-skills", "custom-templates", "custom-rules"):
+                folder = base / folder_name
+                if folder.is_dir() and not folder.is_symlink():
+                    shutil.rmtree(folder)
+            if "profile.json" not in {i.filename.replace("\\", "/") for i in infos} and (base / "profile.json").exists():
+                (base / "profile.json").unlink()
+
+            with tempfile.TemporaryDirectory(dir=str(base)) as tmp_dir:
+                tmp = Path(tmp_dir)
+                zf.extractall(tmp)
+                for extracted in tmp.rglob("*"):
+                    if not extracted.is_file():
+                        continue
+                    rel = extracted.relative_to(tmp)
+                    dest = base / rel
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    os.replace(extracted, dest)
+        print(f"[OK] Restored backup from {zip_path} ({len(infos)} entries)")
+        return 0
+
+    result = luma_evolve.rollback_snapshot(target)
+    print(f"[OK] Restored snapshot {result['snapshot_id']} ({result['restored_entries']} entries)")
+    return 0
 
 
 def cmd_doctor(_args: argparse.Namespace) -> int:
@@ -1086,6 +1177,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_export.add_argument("--format", choices=("md", "json"), default="md")
     p_export.add_argument("--output", default="", help="Kaydedilecek dosya yolu (boşsa ekrana yazar)")
     p_export.set_defaults(func=cmd_export)
+
+    p_backup = sub.add_parser("backup", help="Create a full local ZIP backup (db, profile, custom upgrades)")
+    p_backup.add_argument("--output", default="", help="Optional output ZIP file path")
+    p_backup.set_defaults(func=cmd_backup)
+
+    p_restore = sub.add_parser("restore", help="Restore a local backup from snapshot ID or ZIP path")
+    p_restore.add_argument("target", help="Snapshot ID or path to a backup .zip file")
+    p_restore.set_defaults(func=cmd_restore)
 
     p_dash = sub.add_parser("dashboard", help="Yerel HTML kişisel özet panosunu oluştur ve tarayıcıda aç")
     p_dash.add_argument("--month", help="Bütçe ayı (YYYY-MM)")

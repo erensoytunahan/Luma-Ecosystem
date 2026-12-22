@@ -150,9 +150,18 @@ def main():
         if len(a.args) != 2 or not re.fullmatch(r"\d{4}-\d\d-\d\d", a.args[0]):
             p.error("restore YYYY-MM-DD YENİ_KLASÖR")
         dest = Path(a.args[1])
+        dest_resolved = dest.resolve()
         with zipfile.ZipFile(store / (a.args[0] + ".zip")) as z:
             if z.testzip():
                 raise ValueError("Yedek bozuk")
+            for info in z.infolist():
+                norm = info.filename.replace("\\", "/")
+                is_symlink = ((info.external_attr >> 16) & 0o170000) == 0o120000
+                if is_symlink or norm.startswith("/") or ".." in Path(norm).parts:
+                    raise ValueError("Güvenli olmayan arşiv girdisi: " + info.filename)
+                target = (dest_resolved / norm).resolve()
+                if target != dest_resolved and dest_resolved not in target.parents:
+                    raise ValueError("Güvenli olmayan arşiv girdisi: " + info.filename)
             print(len(z.namelist()), "öğe", dest)
             if not a.dry_run:
                 dest.mkdir(mode=0o700)
