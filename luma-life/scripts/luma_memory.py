@@ -16,7 +16,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 DEFAULT_CURRENCY = "TRY"
 DEFAULT_MONTHLY_CAP = 0.0
 VALID_KINDS = ("fact", "decision", "preference", "lesson", "project_context", "anti_loop")
@@ -286,6 +286,28 @@ def _apply_migrations(conn: sqlite3.Connection) -> None:
                 "CREATE INDEX IF NOT EXISTS idx_milestones_plan_pos ON milestones (plan_id, position, id)"
             )
             conn.execute("PRAGMA user_version = 3")
+            current_version = 3
+
+        if current_version < 4:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS handoffs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    project TEXT NOT NULL DEFAULT '',
+                    title TEXT NOT NULL,
+                    done_summary TEXT NOT NULL DEFAULT '',
+                    next_steps TEXT NOT NULL DEFAULT '',
+                    blockers TEXT NOT NULL DEFAULT '',
+                    decisions TEXT NOT NULL DEFAULT '',
+                    touched_files TEXT NOT NULL DEFAULT '',
+                    created_at TEXT NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_handoffs_project_created ON handoffs (project, id DESC)"
+            )
+            conn.execute("PRAGMA user_version = 4")
         conn.execute("COMMIT")
     except Exception:
         conn.execute("ROLLBACK")
@@ -722,7 +744,7 @@ def list_projects() -> list[str]:
     conn = get_conn()
     try:
         names: set[str] = set()
-        for table in ("tasks", "notes", "memories", "plans"):
+        for table in ("tasks", "notes", "memories", "plans", "handoffs"):
             for r in conn.execute(f"SELECT DISTINCT project FROM {table} WHERE project != ''").fetchall():
                 names.add(str(r["project"]))
         return sorted(names)
@@ -945,6 +967,24 @@ def bootstrap_context(
     except sqlite3.Error:
         active_plans = []
 
+    latest_handoff_item: dict[str, Any] | None = None
+    try:
+        c3 = get_conn()
+        try:
+            if proj:
+                h_row = c3.execute(
+                    "SELECT * FROM handoffs WHERE project = ? ORDER BY id DESC LIMIT 1",
+                    (proj,),
+                ).fetchone()
+            else:
+                h_row = c3.execute("SELECT * FROM handoffs ORDER BY id DESC LIMIT 1").fetchone()
+            if h_row:
+                latest_handoff_item = dict(h_row)
+        finally:
+            c3.close()
+    except sqlite3.Error:
+        latest_handoff_item = None
+
     return {
         "revision": rev,
         "unchanged": False,
@@ -957,6 +997,7 @@ def bootstrap_context(
         "recent_memories": recent_mems,
         "anti_loop_fixes": anti_loops,
         "active_plans": active_plans,
+        "latest_handoff": latest_handoff_item,
         "latest_gate_receipt": latest_gate_receipt(proj),
         "pending_upgrades_count": int(pending_upgrades_count),
     }

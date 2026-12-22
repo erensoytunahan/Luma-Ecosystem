@@ -63,6 +63,12 @@ python3 doctor.py --heal
   ```bash
   luma-life app
   ```
+- **Session Handoff Notes (`luma-life handoff`) & Obsidian-Compatible Vault (`luma-life vault`):** Save structured handoffs (`done`/`next`/`blockers`) so you can close long chats to save quota and resume cleanly via `luma_bootstrap`. Open `~/.luma-life/vault/` directly in **Obsidian** for YAML frontmatter, `[[WikiLinks]]`, `#tags`, automatic backlinks, and the built-in SVG knowledge graph.
+  ```bash
+  luma-life handoff create "End of sprint" --project Atlas --done "API done" --next "Add tests"
+  luma-life vault add "Architecture" "See [[Atlas]] #design" --project Atlas
+  luma-life vault sync
+  ```
 - **Adaptive Plans, PRDs & Milestones (`luma-life plan`):** Auto-adapts plan format to your profile (`prd`, `gdd`, `research_plan`, `story_brief`, `roadmap`, `goal_plan`, or any custom kind), supports custom sections, milestones, task promotion, and Markdown export:
   ```bash
   luma-life plan create "My Project" --project Atlas

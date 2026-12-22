@@ -25,6 +25,7 @@ import luma_life  # noqa: E402
 import luma_memory  # noqa: E402
 import luma_plans  # noqa: E402
 import luma_profile  # noqa: E402
+import luma_vault  # noqa: E402
 
 CSP_HEADER = (
     "default-src 'none'; "
@@ -118,6 +119,10 @@ def collect_state(project: str = "") -> dict[str, Any]:
         "notes": notes,
         "memories": mem_res["results"],
         "plans": luma_plans.list_plans(project=proj, limit=10),
+        "handoffs": luma_vault.list_handoffs(project=proj, limit=5),
+        "vault_notes": luma_vault.list_vault_notes()[:15],
+        "vault_graph": luma_vault.build_graph(),
+        "vault_path": str(luma_vault.vault_dir()),
         "insights": luma_memory.compute_weekly_insights(proj),
         "latest_gate": luma_memory.latest_gate_receipt(proj),
         "expenses": expenses,
@@ -277,6 +282,30 @@ def render_app_html(csrf_token: str) -> str:
           <button class="btn" type="submit">Create</button>
         </form>
         <ul class="list" id="plans-list"></ul>
+      </section>
+
+      <section class="card">
+        <h2 id="h-handoffs">Session Handoff (Devir Notu)</h2>
+        <form class="row" id="f-handoff">
+          <input class="grow" id="ho-title" placeholder="Handoff title..." required>
+          <input class="grow" id="ho-done" placeholder="Done summary...">
+          <input class="grow" id="ho-next" placeholder="Next steps...">
+          <input class="grow" id="ho-blockers" placeholder="Blockers (optional)">
+          <button class="btn" type="submit">Save Handoff</button>
+        </form>
+        <ul class="list" id="handoff-list"></ul>
+      </section>
+
+      <section class="card">
+        <h2 id="h-vault">Knowledge Vault (Obsidian [[WikiLinks]]) <button class="btn ghost sm" id="btn-vault-sync" type="button">Sync Plans</button></h2>
+        <form class="row" id="f-vault">
+          <input class="grow" id="vt-title" placeholder="Note title..." required>
+          <input id="vt-tags" placeholder="tags,comma" style="width:110px">
+          <input class="grow" id="vt-body" placeholder="Use [[WikiLinks]] and #tags..." required>
+          <button class="btn" type="submit">Save Note</button>
+        </form>
+        <div id="vault-graph-wrap" style="margin-bottom:10px"></div>
+        <ul class="list" id="vault-list"></ul>
       </section>
 
       <section class="card">
@@ -472,6 +501,79 @@ function render() {{
     )
   ) : [mk('li', {{ className: 'empty' }}, en ? 'No plans yet. Create one adapted to your profile.' : 'Henüz plan yok. Profiline uyarlanmış bir plan oluştur.')]));
 
+  const hoList = document.getElementById('handoff-list');
+  hoList.replaceChildren(...((STATE.handoffs || []).length ? STATE.handoffs.map(h =>
+    mk('li', {{ className: 'item' }},
+      mk('span', {{ className: 'badge b-normal' }}, h.project || 'general'),
+      mk('span', {{ className: 'title' }},
+        mk('strong', {{}}, h.title),
+        h.done_summary ? mk('div', {{ className: 'sub' }}, `Done: ${{h.done_summary}}`) : null,
+        h.next_steps ? mk('div', {{ className: 'sub' }}, `Next: ${{h.next_steps}}`) : null,
+      ),
+    )
+  ) : [mk('li', {{ className: 'empty' }}, en ? 'No handoff notes yet.' : 'Henüz devir notu yok.')]));
+
+  const gWrap = document.getElementById('vault-graph-wrap');
+  const graph = STATE.vault_graph || {{ nodes: [], edges: [] }};
+  if ((graph.nodes || []).length) {{
+    const ns = 'http://www.w3.org/2000/svg';
+    const W = 460, H = 170, cx = W / 2, cy = H / 2, r = Math.min(cx, cy) - 34;
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${{W}} ${{H}}`);
+    svg.setAttribute('width', '100%');
+    svg.setAttribute('height', String(H));
+    svg.setAttribute('style', 'border:1px solid var(--border);border-radius:10px;background:var(--surface)');
+    const pos = {{}};
+    const shown = graph.nodes.slice(0, 14);
+    shown.forEach((n, idx) => {{
+      const ang = (Math.PI * 2 * idx) / shown.length - Math.PI / 2;
+      pos[n.id] = {{ x: cx + r * Math.cos(ang), y: cy + r * Math.sin(ang) }};
+    }});
+    (graph.edges || []).forEach(e => {{
+      if (!pos[e.source] || !pos[e.target]) return;
+      const line = document.createElementNS(ns, 'line');
+      line.setAttribute('x1', String(pos[e.source].x));
+      line.setAttribute('y1', String(pos[e.source].y));
+      line.setAttribute('x2', String(pos[e.target].x));
+      line.setAttribute('y2', String(pos[e.target].y));
+      line.setAttribute('stroke', '#38bdf8');
+      line.setAttribute('stroke-opacity', '0.45');
+      line.setAttribute('stroke-width', '1.4');
+      svg.appendChild(line);
+    }});
+    shown.forEach(n => {{
+      const p = pos[n.id];
+      const dot = document.createElementNS(ns, 'circle');
+      dot.setAttribute('cx', String(p.x));
+      dot.setAttribute('cy', String(p.y));
+      dot.setAttribute('r', n.exists ? '6' : '4');
+      dot.setAttribute('fill', n.exists ? '#34d399' : '#94a3b8');
+      svg.appendChild(dot);
+      const lbl = document.createElementNS(ns, 'text');
+      lbl.setAttribute('x', String(p.x));
+      lbl.setAttribute('y', String(p.y - 9));
+      lbl.setAttribute('text-anchor', 'middle');
+      lbl.setAttribute('fill', '#94a3b8');
+      lbl.setAttribute('font-size', '9');
+      lbl.textContent = String(n.title || n.id).slice(0, 14);
+      svg.appendChild(lbl);
+    }});
+    gWrap.replaceChildren(svg);
+  }} else {{
+    gWrap.replaceChildren();
+  }}
+
+  const vList = document.getElementById('vault-list');
+  vList.replaceChildren(...((STATE.vault_notes || []).length ? STATE.vault_notes.map(vn =>
+    mk('li', {{ className: 'item' }},
+      mk('span', {{ className: 'badge b-ok' }}, vn.folder || 'root'),
+      mk('span', {{ className: 'title' }},
+        mk('strong', {{}}, vn.title),
+        mk('div', {{ className: 'sub' }}, `${{vn.rel_path}} • links:${{(vn.links || []).length}} • backlinks:${{vn.backlink_count || 0}}`),
+      ),
+    )
+  ) : [mk('li', {{ className: 'empty' }}, en ? 'Vault is empty. Add a note with [[WikiLinks]].' : 'Vault boş. [[WikiLinks]] ile not ekle.')]));
+
   const notesList = document.getElementById('notes-list');
   notesList.replaceChildren(...(STATE.notes.length ? STATE.notes.map(n =>
     mk('li', {{ className: 'item' }},
@@ -593,6 +695,38 @@ document.getElementById('f-plan').onsubmit = async (e) => {{
       project: ACTIVE_PROJECT,
     }});
     e.target.reset(); showToast('Adaptive plan created.'); await refresh();
+  }} catch (err) {{ showToast(err.message); }}
+}};
+document.getElementById('f-handoff').onsubmit = async (e) => {{
+  e.preventDefault();
+  try {{
+    await api('/api/handoffs/create', {{
+      title: document.getElementById('ho-title').value,
+      project: ACTIVE_PROJECT,
+      done_summary: document.getElementById('ho-done').value,
+      next_steps: document.getElementById('ho-next').value,
+      blockers: document.getElementById('ho-blockers').value,
+    }});
+    e.target.reset(); showToast('Handoff saved to SQLite + Vault.'); await refresh();
+  }} catch (err) {{ showToast(err.message); }}
+}};
+document.getElementById('f-vault').onsubmit = async (e) => {{
+  e.preventDefault();
+  try {{
+    const tags = document.getElementById('vt-tags').value.split(',').map(s => s.trim()).filter(Boolean);
+    await api('/api/vault/add', {{
+      title: document.getElementById('vt-title').value,
+      body: document.getElementById('vt-body').value,
+      tags,
+      project: ACTIVE_PROJECT,
+    }});
+    e.target.reset(); showToast('Vault note saved.'); await refresh();
+  }} catch (err) {{ showToast(err.message); }}
+}};
+document.getElementById('btn-vault-sync').onclick = async () => {{
+  try {{
+    const res = await api('/api/vault/sync', {{}});
+    showToast(`Synced ${{res.synced_count}} plan(s) to vault.`); await refresh();
   }} catch (err) {{ showToast(err.message); }}
 }};
 document.getElementById('f-note').onsubmit = async (e) => {{
@@ -881,6 +1015,35 @@ def create_server(port: int = 0) -> tuple[ThreadingHTTPServer, str, str]:
                 if path == "/api/plans/milestone/to-task":
                     res = luma_plans.milestone_to_task(int(body["milestone_id"]))
                     self._send_json(res)
+                    return
+
+                if path == "/api/handoffs/create":
+                    res = luma_vault.create_handoff(
+                        title=str(body.get("title", "")),
+                        project=str(body.get("project", "")),
+                        done_summary=str(body.get("done_summary", "")),
+                        next_steps=str(body.get("next_steps", "")),
+                        blockers=str(body.get("blockers", "")),
+                        decisions=str(body.get("decisions", "")),
+                        touched_files=str(body.get("touched_files", "")),
+                    )
+                    self._send_json({"ok": True, **res})
+                    return
+
+                if path == "/api/vault/add":
+                    note = luma_vault.upsert_vault_note(
+                        title=str(body.get("title", "")),
+                        body=str(body.get("body", "")),
+                        folder=str(body.get("folder", "")),
+                        tags=[str(t) for t in (body.get("tags") or [])],
+                        project=str(body.get("project", "")),
+                    )
+                    self._send_json({"ok": True, "note": note})
+                    return
+
+                if path == "/api/vault/sync":
+                    res = luma_vault.sync_plans_to_vault()
+                    self._send_json({"ok": True, **res})
                     return
 
                 if path == "/api/gate/scan":

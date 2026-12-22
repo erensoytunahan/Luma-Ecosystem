@@ -79,6 +79,12 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall
   ```bash
   luma-life app
   ```
+- **Oturum Devir Notu (`luma-life handoff`) & Obsidian Uyumlu Vault (`luma-life vault`):** Uzun sohbeti kapatıp kotadan tasarruf etmek için devir notu al (`done`/`next`/`blockers`); `~/.luma-life/vault/` klasörünü doğrudan **Obsidian** ile açıp `[[WikiLinks]]`, `#tags`, **backlink** ve canlı uygulamadaki SVG bilgi grafiğini kullan.
+  ```bash
+  luma-life handoff create "Sprint sonu" --project Atlas --done "API tamam" --next "Test ekle"
+  luma-life vault add "Mimari" "Bkz. [[Atlas]] #design" --project Atlas
+  luma-life vault sync
+  ```
 - **Kişiye Özel Plan, PRD & Milestone (`luma-life plan`):** Profilindeki alan ve seviyeye göre otomatik `prd`, `gdd`, `research_plan`, `story_brief`, `roadmap`, `goal_plan` veya istediğin özel türde plan oluşturur; özel başlık, milestone ve göreve dönüştürme destekler.
   ```bash
   luma-life plan create "Yeni Proje" --project Atlas

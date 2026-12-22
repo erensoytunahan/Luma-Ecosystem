@@ -226,7 +226,7 @@ def create_snapshot(label: str = "auto") -> dict[str, Any]:
                 zf.write(db_copy, "luma.db")
                 entries.append("luma.db")
 
-            for folder_name in ("custom-skills", "custom-templates", "custom-rules"):
+            for folder_name in ("custom-skills", "custom-templates", "custom-rules", "vault"):
                 folder = base / folder_name
                 if not folder.is_dir() or folder.is_symlink():
                     continue
@@ -532,7 +532,7 @@ def reject_proposal(proposal_id: str) -> dict[str, Any]:
 
 MAX_RESTORE_BYTES = 100 * 1024 * 1024  # 100 MB safety ceiling
 EXACT_RESTORE_FILES = {"profile.json", "luma.db", ".luma-snapshot.json"}
-ALLOWED_RESTORE_DIRS = ("custom-skills/", "custom-templates/", "custom-rules/")
+ALLOWED_RESTORE_DIRS = ("custom-skills/", "custom-templates/", "custom-rules/", "vault/")
 
 
 def _is_allowed_restore_entry(norm_name: str) -> bool:
@@ -626,7 +626,7 @@ def restore_archive(zip_path: Path, *, snapshot_id: str = "") -> dict[str, Any]:
                     raise ValueError(f"Staged profile.json is invalid: {exc}") from exc
 
             # Save live rollback copy before swapping
-            live_items = ("profile.json", "luma.db", "custom-skills", "custom-templates", "custom-rules")
+            live_items = ("profile.json", "luma.db", "custom-skills", "custom-templates", "custom-rules", "vault")
             for name in live_items:
                 src = base / name
                 if src.is_dir() and not src.is_symlink():
@@ -635,7 +635,7 @@ def restore_archive(zip_path: Path, *, snapshot_id: str = "") -> dict[str, Any]:
                     shutil.copy2(src, rollback / name)
 
             try:
-                for folder_name in ("custom-skills", "custom-templates", "custom-rules"):
+                for folder_name in ("custom-skills", "custom-templates", "custom-rules", "vault"):
                     folder = base / folder_name
                     if folder.is_dir() and not folder.is_symlink():
                         shutil.rmtree(folder)

@@ -26,6 +26,7 @@ import luma_evolve  # noqa: E402
 import luma_memory  # noqa: E402
 import luma_plans  # noqa: E402
 import luma_profile  # noqa: E402
+import luma_vault  # noqa: E402
 
 ORIGIN_TEXT = (
     "way_of_avci\n"
@@ -910,6 +911,88 @@ def cmd_bootstrap(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_handoff(args: argparse.Namespace) -> int:
+    action = args.ho_action
+    if action == "create":
+        res = luma_vault.create_handoff(
+            title=args.title,
+            project=args.project or "",
+            done_summary=args.done or "",
+            next_steps=args.next or "",
+            blockers=args.blockers or "",
+            decisions=args.decisions or "",
+            touched_files=args.files or "",
+        )
+        h = res["handoff"]
+        print(f"[OK] Handoff #{h['id']} saved: {h['title']}")
+        if res.get("vault_note"):
+            print(f"     Vault note: {res['vault_note']['rel_path']}")
+        return 0
+    if action == "latest":
+        h = luma_vault.latest_handoff(args.project or "")
+        if not h:
+            print("No handoff notes yet.")
+            return 0
+        print(f"# {h['title']} (project={h['project'] or '—'}, {h['created_at']})")
+        print(f"- Done     : {h['done_summary'] or '—'}")
+        print(f"- Next     : {h['next_steps'] or '—'}")
+        print(f"- Blockers : {h['blockers'] or 'None'}")
+        return 0
+    if action == "list":
+        items = luma_vault.list_handoffs(project=args.project or "", limit=args.limit)
+        if not items:
+            print("No handoff notes yet.")
+            return 0
+        for h in items:
+            print(f"#{h['id']} [{h['project'] or 'general'}] {h['title']} ({h['created_at']})")
+        return 0
+    raise ValueError(f"Unknown handoff action: {action}")
+
+
+def cmd_vault(args: argparse.Namespace) -> int:
+    action = args.vault_action
+    if action == "add":
+        tags = [t.strip() for t in (args.tags or "").split(",") if t.strip()]
+        note = luma_vault.upsert_vault_note(
+            title=args.title,
+            body=args.body,
+            folder=args.folder or "",
+            tags=tags,
+            project=args.project or "",
+        )
+        print(f"[OK] Vault note saved: {note['rel_path']}")
+        return 0
+    if action == "read":
+        note = luma_vault.read_vault_note(args.ref)
+        print(json.dumps(note, indent=2, ensure_ascii=False))
+        return 0
+    if action == "list":
+        notes = luma_vault.list_vault_notes(query=args.query or "", tag=args.tag or "")
+        if not notes:
+            print("Vault is empty.")
+            return 0
+        for n in notes:
+            print(f"- {n['rel_path']} | {n['title']} (links={len(n['links'])}, backlinks={n['backlink_count']})")
+        return 0
+    if action == "backlinks":
+        note = luma_vault.read_vault_note(args.ref)
+        bls = note.get("backlinks") or []
+        if not bls:
+            print("No backlinks.")
+            return 0
+        for b in bls:
+            print(f"- {b['rel_path']} ({b['title']})")
+        return 0
+    if action == "graph":
+        print(json.dumps(luma_vault.build_graph(), indent=2, ensure_ascii=False))
+        return 0
+    if action == "sync":
+        res = luma_vault.sync_plans_to_vault()
+        print(f"[OK] Synced {res['synced_count']} plan(s) to {res['vault_path']}")
+        return 0
+    raise ValueError(f"Unknown vault action: {action}")
+
+
 def cmd_mcp_config(_args: argparse.Namespace) -> int:
     mcp_script = str((Path(__file__).resolve().parent / "luma_mcp.py").resolve())
     cfg = {"mcpServers": {"luma": {"command": "python3", "args": [mcp_script]}}}
@@ -1270,6 +1353,42 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_mcp = sub.add_parser("mcp-config", help="Print MCP server config JSON for AI clients")
     p_mcp.set_defaults(func=cmd_mcp_config)
+
+    p_ho = sub.add_parser("handoff", help="Structured session handoff notes (devir notu)")
+    ho_sub = p_ho.add_subparsers(dest="ho_action", required=True)
+    ho_c = ho_sub.add_parser("create", help="Save a handoff note to SQLite + Vault")
+    ho_c.add_argument("title")
+    ho_c.add_argument("--project", default="")
+    ho_c.add_argument("--done", default="")
+    ho_c.add_argument("--next", default="")
+    ho_c.add_argument("--blockers", default="")
+    ho_c.add_argument("--decisions", default="")
+    ho_c.add_argument("--files", default="")
+    ho_lat = ho_sub.add_parser("latest", help="Show latest handoff note")
+    ho_lat.add_argument("--project", default="")
+    ho_ls = ho_sub.add_parser("list", help="List handoff notes")
+    ho_ls.add_argument("--project", default="")
+    ho_ls.add_argument("--limit", type=int, default=15)
+    p_ho.set_defaults(func=cmd_handoff)
+
+    p_v = sub.add_parser("vault", help="Obsidian-compatible Markdown knowledge vault ([[WikiLinks]] & backlinks)")
+    v_sub = p_v.add_subparsers(dest="vault_action", required=True)
+    v_add = v_sub.add_parser("add", help="Create or update a Markdown note in the vault")
+    v_add.add_argument("title")
+    v_add.add_argument("body")
+    v_add.add_argument("--folder", default="")
+    v_add.add_argument("--tags", default="")
+    v_add.add_argument("--project", default="")
+    v_rd = v_sub.add_parser("read", help="Read note with outgoing links and backlinks")
+    v_rd.add_argument("ref")
+    v_ls = v_sub.add_parser("list", help="List vault notes")
+    v_ls.add_argument("--query", default="")
+    v_ls.add_argument("--tag", default="")
+    v_bl = v_sub.add_parser("backlinks", help="Show backlinks pointing to a note")
+    v_bl.add_argument("ref")
+    v_sub.add_parser("graph", help="Output vault knowledge graph JSON")
+    v_sub.add_parser("sync", help="Sync plans/PRDs into vault/plans/")
+    p_v.set_defaults(func=cmd_vault)
 
     p_plan = sub.add_parser("plan", help="Adaptive personal PRDs, GDDs, roadmaps, and milestones")
     pl_sub = p_plan.add_subparsers(dest="plan_action", required=True)

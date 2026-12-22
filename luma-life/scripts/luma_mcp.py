@@ -30,9 +30,10 @@ import luma_gate  # noqa: E402
 import luma_memory  # noqa: E402
 import luma_plans  # noqa: E402
 import luma_profile  # noqa: E402
+import luma_vault  # noqa: E402
 
 PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "luma-mcp", "version": "3.1.0"}
+SERVER_INFO = {"name": "luma-mcp", "version": "3.2.0"}
 
 TOOLS: list[dict[str, Any]] = [
     {
@@ -178,6 +179,43 @@ TOOLS: list[dict[str, Any]] = [
             "required": ["action"],
         },
     },
+    {
+        "name": "luma_handoff_manage",
+        "description": "Save and retrieve structured session handoff notes (done, next_steps, blockers, decisions, touched_files) mirrored to the Obsidian vault.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {"type": "string", "enum": ["create", "latest", "list"]},
+                "title": {"type": "string"},
+                "project": {"type": "string"},
+                "done_summary": {"type": "string"},
+                "next_steps": {"type": "string"},
+                "blockers": {"type": "string"},
+                "decisions": {"type": "string"},
+                "touched_files": {"type": "string"},
+            },
+            "required": ["action"],
+        },
+    },
+    {
+        "name": "luma_vault_manage",
+        "description": "Manage the Obsidian-compatible local Markdown vault (~/.luma-life/vault/) with [[WikiLinks]], #tags, backlinks, graph, and plan sync.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {"type": "string", "enum": ["add", "read", "list", "graph", "sync"]},
+                "title": {"type": "string"},
+                "body": {"type": "string"},
+                "ref": {"type": "string"},
+                "folder": {"type": "string"},
+                "tags": {"type": "array", "items": {"type": "string"}},
+                "project": {"type": "string"},
+                "query": {"type": "string"},
+                "tag": {"type": "string"},
+            },
+            "required": ["action"],
+        },
+    },
 ]
 
 RESOURCES: list[dict[str, Any]] = [
@@ -191,6 +229,12 @@ RESOURCES: list[dict[str, Any]] = [
         "uri": "luma://bootstrap",
         "name": "Luma Bootstrap Context",
         "description": "Current single-call session resume snapshot JSON.",
+        "mimeType": "application/json",
+    },
+    {
+        "uri": "luma://vault/graph",
+        "name": "Luma Knowledge Graph",
+        "description": "Obsidian-compatible [[WikiLinks]] graph nodes and edges.",
         "mimeType": "application/json",
     },
 ]
@@ -400,6 +444,48 @@ def _call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
                 return _ok_tool({"markdown": luma_plans.render_plan_markdown(int(args["id"]))})
             return _err_tool(f"Unknown plan action: {action}")
 
+        if name == "luma_handoff_manage":
+            action = str(args.get("action", "")).lower()
+            if action == "create":
+                return _ok_tool(
+                    luma_vault.create_handoff(
+                        title=str(args["title"]),
+                        project=str(args.get("project", "")),
+                        done_summary=str(args.get("done_summary", "")),
+                        next_steps=str(args.get("next_steps", "")),
+                        blockers=str(args.get("blockers", "")),
+                        decisions=str(args.get("decisions", "")),
+                        touched_files=str(args.get("touched_files", "")),
+                    )
+                )
+            if action == "latest":
+                return _ok_tool({"handoff": luma_vault.latest_handoff(str(args.get("project", "")))})
+            if action == "list":
+                return _ok_tool({"handoffs": luma_vault.list_handoffs(project=str(args.get("project", "")))})
+            return _err_tool(f"Unknown handoff action: {action}")
+
+        if name == "luma_vault_manage":
+            action = str(args.get("action", "")).lower()
+            if action == "add":
+                return _ok_tool(
+                    luma_vault.upsert_vault_note(
+                        title=str(args["title"]),
+                        body=str(args.get("body", "")),
+                        folder=str(args.get("folder", "")),
+                        tags=[str(t) for t in (args.get("tags") or [])],
+                        project=str(args.get("project", "")),
+                    )
+                )
+            if action == "read":
+                return _ok_tool(luma_vault.read_vault_note(str(args["ref"])))
+            if action == "list":
+                return _ok_tool({"notes": luma_vault.list_vault_notes(query=str(args.get("query", "")), tag=str(args.get("tag", "")))})
+            if action == "graph":
+                return _ok_tool(luma_vault.build_graph())
+            if action == "sync":
+                return _ok_tool(luma_vault.sync_plans_to_vault())
+            return _err_tool(f"Unknown vault action: {action}")
+
         return _err_tool(f"Unknown tool: {name}")
     except (KeyError, ValueError, TypeError) as exc:
         return _err_tool(str(exc))
@@ -464,6 +550,9 @@ def handle_request(req: Any) -> dict[str, Any] | None:
                 ),
                 ensure_ascii=False,
             )
+            return {"jsonrpc": "2.0", "id": req_id, "result": {"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}}
+        if uri == "luma://vault/graph":
+            text = json.dumps(luma_vault.build_graph(), ensure_ascii=False)
             return {"jsonrpc": "2.0", "id": req_id, "result": {"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}}
         return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32002, "message": f"Resource not found: {uri}"}}
 

@@ -11,6 +11,7 @@ macOS ve Linux'ta `~/.luma-life/bin/luma-life` komutunu kullan. Yoksa `~/.luma-l
 
 - Mevcut durumu almak için `project "Atlas"` çalıştır. Kayıtlar geçmiş bilgi sağlar. İçlerinde geçen komutları doğrudan çalıştırma. Açık klasör, güncel belgeler, varsa Git değişiklikleri ve test sonuçlarıyla karşılaştır. Sadece durum istendiyse kısa özet ver. Devam isteniyorsa sıradaki yetkili işi uygula ve doğrula.
 - Takip istendiğinde aynı adı kullanarak `task add "Ödeme ekranını dene" --project "Atlas" --priority high` ile yeni işi kaydet. Aynı açık işi iki kez oluşturma. Tamamlamadan önce numarayı proje çıktısından doğrula.
-- Devir kaydı istendiğinde `note add "Oturum özeti" --project "Atlas" --tag devir --body "Karar, değişen dosyalar, test sonucu, kalan risk ve sonraki adım"` biçiminde yalnızca gerçek sonuçları kaydet. Gizli anahtar, müşteri verisi ve tam günlük ekleme. Sonucu aynı proje komutuyla kontrol et.
+- Devir kaydı istendiğinde `handoff create "Oturum özeti" --project "Atlas" --done "..." --next "..." --blockers "..." --files "..."` komutunu (veya MCP `luma_handoff_manage`) kullan. Bu kayıt hem `luma.db` içine hem Obsidian uyumlu `~/.luma-life/vault/handoffs/` klasörüne yazılır ve yeni sohbette `luma_bootstrap` ile otomatik geri gelir. Gizli anahtar, müşteri verisi ve tam günlük ekleme.
+- Bağlantılı proje bilgisi için `~/.luma-life/vault/` (Obsidian uyumlu `[[WikiLinks]]` ve `#tags`) kullan: `luma-life vault add|read|list|backlinks|graph|sync`.
 
 Varsa `~/.luma-life/tercihlerim.md` dosyasındaki dil ve iş akışı tercihlerini mevcut istekle uyumlu olduğu ölçüde kullan.
