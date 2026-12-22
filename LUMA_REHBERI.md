@@ -33,7 +33,7 @@ Kod yazmadan Luma'yı kendi alışkanlıklarına göre uyarlamanın 3 kolay yolu
 
 ### A. Kişisel tercihler
 
-Bu Mac’te tercih dosyası `~/.luma-life/tercihlerim.md`. Finder’da Shift + Command + G ile `~/.luma-life` klasörünü aç. Kişisel tercihleri orada güncelle. Paketteki [örnek](./templates/tercihlerim.md) paylaşılabilir durumda kalsın.
+Kişisel profilini `luma-life init` komutuyla oluşturabilir veya `~/.luma-life/profile.json` ve `~/.luma-life/tercihlerim.md` dosyalarını doğrudan güncelleyebilirsin. Paketteki [örnek](./templates/tercihlerim.md) paylaşılabilir durumda kalsın.
 
 ### B. Hazır Şablonları Değiştir (`templates/`)
 `templates/` klasöründeki seyahat, bütçe, toplantı notu veya proje planı dosyaları düz metin (`.md` / `.csv`) dosyalarıdır. İstediğin başlığı ekleyip çıkarabilirsin; Luma güncellediğin şablonu kullanır.

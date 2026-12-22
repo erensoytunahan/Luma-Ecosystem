@@ -30,7 +30,7 @@ Görevi durdurmak için `launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/l
 
 Qwen yalnızca bağımsız Luma arka plan otomasyonları ve çevrimdışı kullanım içindir.
 
-Bu Mac'te `luma-fikir 'Python listesinde sırayı koruyarak tekrarları nasıl kaldırırım?'`
+Yerel Qwen kuruluysa `luma-fikir 'Python listesinde sırayı koruyarak tekrarları nasıl kaldırırım?'`
 veya `printf '%s' 'Bir sınır durumu öner' | luma-fikir -` kullan.
 Komut `~/.local/bin/ollama` ve önceden indirilmiş `qwen2.5-coder:7b` gerektirir.
 Sunucu kapalıysa yalnızca istek süresince başlatılır. Açık sunucu kapatılmaz.

@@ -4,7 +4,7 @@ Hoş geldin! Teknik detaylara boğulmadan 3 dakikada kurup hemen kullanmaya baş
 
 ---
 
-## Bu Mac’te günlük kullanım
+## Günlük kullanım
 
 Kurulum yapıldıysa doğrudan Codex veya Antigravity’ye Türkçe yaz. Bir örnek seçip kendi projenin adını kullan.
 
@@ -21,13 +21,17 @@ Tercihler `~/.luma-life/tercihlerim.md` içinde. Aylık bütçe limiti sen belir
 
 **macOS / Linux:**
 ```bash
-cd ~/Desktop/Luma-Ecosystem
+printf "Depo adresi: " && read -r repo
+git clone --single-branch --branch way_of_avci "$repo" Luma-Ecosystem
+cd Luma-Ecosystem
 bash install.sh
 ```
 
 **Windows (PowerShell):**
 ```powershell
-cd "$HOME\Desktop\Luma-Ecosystem"
+$repo = Read-Host "Depo adresi"
+git clone --single-branch --branch way_of_avci "$repo" Luma-Ecosystem
+cd Luma-Ecosystem
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
@@ -40,7 +44,7 @@ python3 doctor.py --test
 ```
 *(Windows'ta `python doctor.py --test`)*
 
-Modül kontrollerinin yanında bağlantı sayılarına da bak. Bu Mac’te Antigravity için 4/4, Codex için 18/18 ve GitHub ekleri için 3/3 beklenir. Yeni oturumda görünmezse uygulamayı yeniden aç. Başka bir Mac’te komut bulunmazsa `~/.luma-life/bin/luma-life` tam yolunu kullan.
+Modül kontrollerinin yanında bağlantı sayılarına da bak. Kurduğun araca göre Antigravity için `4/4`, Codex / Claude Code / Windsurf için `28/28` skill ve Codex kullanıyorsan GitHub ekleri için `3/3` beklenir. İlk kurulumda `luma-life init` ile dil ve profil tercihlerini belirleyebilirsin. Yeni oturumda görünmezse uygulamayı yeniden aç. Komut PATH içinde bulunmazsa `~/.luma-life/bin/luma-life` tam yolunu kullan.
 
 ---
 

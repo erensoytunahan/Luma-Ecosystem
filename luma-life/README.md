@@ -4,8 +4,10 @@
 
 Tüm veriler yalnızca kendi bilgisayarınızda `~/.luma-life/luma.db` dosyasında saklanır.
 
-## Yetenekler (4 Skill)
+## Yetenekler (6 Skill)
 
+- **`luma-adapt`**: Yerel profiline (`~/.luma-life/profile.json`) göre dil, seviye (`beginner`/`learner`/`pro`) ve alan adaptasyonu; dağınık istekleri sade plana çevirir.
+- **`luma-evolve`**: Alanına özel skill, şablon ve kural önerilerini ortak çekirdeği bozmadan güvenli Upgrade Inbox ve geri alınabilir snapshot ile yönetir.
 - **`luma-daily`**: Günlük özetler, görevler, notlar, seyahat/alışveriş listeleri ve basit harcama takibi.
 - **`luma-weekly-review`**: Haftalık kapanış, geciken işler, bütçe özeti ve gelecek haftanın ilk 3 önceliği.
 - **`luma-advisor`**: Yazılım, mühendislik, donanım, güvenlik ve karmaşık teknik konularda sade açıklama ve karar desteği.
@@ -20,6 +22,9 @@ Tüm veriler yalnızca kendi bilgisayarınızda `~/.luma-life/luma.db` dosyasın
 ### macOS / Linux
 
 ```bash
+./bin/luma-life init
+./bin/luma-life profile show
+./bin/luma-life evolve inbox
 ./bin/luma-life brief
 ./bin/luma-life dashboard
 ./bin/luma-life weekly --save
