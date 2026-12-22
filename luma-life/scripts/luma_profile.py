@@ -12,7 +12,8 @@ from typing import Any
 
 VALID_LEVELS = ("beginner", "learner", "pro")
 VALID_TONES = ("plain", "concise", "detailed")
-EDITABLE_FIELDS = ("name", "language", "skill_level", "domain", "tone", "currency")
+VALID_BUDGET_MODES = ("balanced", "eco")
+EDITABLE_FIELDS = ("name", "language", "skill_level", "domain", "tone", "currency", "budget_mode")
 
 DEFAULT_PROFILE: dict[str, Any] = {
     "name": "",
@@ -20,6 +21,7 @@ DEFAULT_PROFILE: dict[str, Any] = {
     "skill_level": "beginner",
     "domain": "general",
     "tone": "plain",
+    "budget_mode": "balanced",
     "currency": "TRY",
     "ai_tools": [],
     "goals": [],
@@ -130,6 +132,7 @@ def init_profile(
     domain: str = "general",
     tone: str = "plain",
     currency: str = "TRY",
+    budget_mode: str = "balanced",
     goals: list[str] | None = None,
 ) -> dict[str, Any]:
     lang = normalize_language(language) if language else detect_system_language()
@@ -139,6 +142,9 @@ def init_profile(
     tone_clean = tone.strip().lower()
     if tone_clean not in VALID_TONES:
         raise ValueError(f"Invalid tone '{tone}'. Choose one of: {', '.join(VALID_TONES)}.")
+    budget_clean = budget_mode.strip().lower()
+    if budget_clean not in VALID_BUDGET_MODES:
+        raise ValueError(f"Invalid budget_mode '{budget_mode}'. Choose one of: {', '.join(VALID_BUDGET_MODES)}.")
     cur_clean = currency.strip().upper()
     if not cur_clean or len(cur_clean) > 6 or not cur_clean.isalpha():
         raise ValueError("Currency must be a short code (e.g. TRY, USD, EUR).")
@@ -150,6 +156,7 @@ def init_profile(
         "skill_level": level,
         "domain": domain.strip().lower() or "general",
         "tone": tone_clean,
+        "budget_mode": budget_clean,
         "currency": cur_clean,
         "ai_tools": detect_ai_tools(),
         "goals": [g.strip() for g in (goals or existing.get("goals") or []) if g.strip()],
@@ -175,6 +182,10 @@ def set_field(key: str, value: str) -> dict[str, Any]:
         val = val.lower()
         if val not in VALID_TONES:
             raise ValueError(f"Invalid tone '{value}'. Choose: {', '.join(VALID_TONES)}.")
+    elif field == "budget_mode":
+        val = val.lower()
+        if val not in VALID_BUDGET_MODES:
+            raise ValueError(f"Invalid budget_mode '{value}'. Choose: {', '.join(VALID_BUDGET_MODES)}.")
     elif field == "currency":
         val = val.upper()
         if not val or not val.isalpha() or len(val) > 6:
@@ -286,6 +297,7 @@ def format_profile_summary(profile: dict[str, Any], lang: str | None = None) -> 
             f"- Skill level : {profile.get('skill_level', 'beginner')}",
             f"- Domain      : {profile.get('domain', 'general')}",
             f"- Tone        : {profile.get('tone', 'plain')}",
+            f"- Budget mode : {profile.get('budget_mode', 'balanced')}",
             f"- Currency    : {profile.get('currency', 'USD')}",
             f"- AI tools    : {tools}",
             f"- Learned     : {len(prefs)} preference(s)",
@@ -302,6 +314,7 @@ def format_profile_summary(profile: dict[str, Any], lang: str | None = None) -> 
         f"- Seviye        : {profile.get('skill_level', 'beginner')}",
         f"- Alan          : {profile.get('domain', 'general')}",
         f"- Anlatım tarzı : {profile.get('tone', 'plain')}",
+        f"- Kota modu     : {profile.get('budget_mode', 'balanced')}",
         f"- Para birimi   : {profile.get('currency', 'TRY')}",
         f"- AI araçları   : {tools}",
         f"- Öğrenilenler  : {len(prefs)} tercih",

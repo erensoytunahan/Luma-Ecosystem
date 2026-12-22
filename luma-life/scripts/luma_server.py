@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Luma App — Live local-first interactive web app (127.0.0.1, Python stdlib only)."""
+"""Luma App — Hardened live local-first interactive web app (127.0.0.1, stdlib only)."""
 
 from __future__ import annotations
 
@@ -11,14 +11,18 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
-_SCRIPT_DIR = str(Path(__file__).resolve().parent)
-if _SCRIPT_DIR not in sys.path:
-    sys.path.insert(0, _SCRIPT_DIR)
+_SCRIPT_DIR = Path(__file__).resolve().parent
+_BUILD_SCRIPTS = _SCRIPT_DIR.parent.parent / "luma-build" / "scripts"
+for _p in (str(_SCRIPT_DIR), str(_BUILD_SCRIPTS)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 import luma_evolve  # noqa: E402
+import luma_gate  # noqa: E402
 import luma_life  # noqa: E402
+import luma_memory  # noqa: E402
 import luma_profile  # noqa: E402
 
 CSP_HEADER = (
@@ -29,30 +33,55 @@ CSP_HEADER = (
 )
 
 
-def collect_state() -> dict[str, Any]:
+def collect_state(project: str = "") -> dict[str, Any]:
+    proj = project.strip()
     month = luma_life.current_month()
     profile = luma_profile.load_profile()
-    conn = luma_life.get_conn()
+    conn = luma_memory.get_conn()
     try:
-        tasks = [
-            dict(r)
-            for r in conn.execute(
-                """
-                SELECT id, title, due_date, priority, done, project, created_at
-                FROM tasks
-                ORDER BY done ASC,
-                         CASE priority WHEN 'high' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END,
-                         CASE WHEN due_date = '' THEN 1 ELSE 0 END,
-                         due_date ASC, id DESC
-                """
-            ).fetchall()
-        ]
-        notes = [
-            dict(r)
-            for r in conn.execute(
-                "SELECT id, title, body, tag, project, created_at FROM notes ORDER BY id DESC LIMIT 30"
-            ).fetchall()
-        ]
+        if proj:
+            tasks = [
+                dict(r)
+                for r in conn.execute(
+                    """
+                    SELECT id, title, due_date, priority, done, project, created_at
+                    FROM tasks
+                    WHERE project = ?
+                    ORDER BY done ASC,
+                             CASE priority WHEN 'high' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END,
+                             CASE WHEN due_date = '' THEN 1 ELSE 0 END,
+                             due_date ASC, id DESC
+                    """,
+                    (proj,),
+                ).fetchall()
+            ]
+            notes = [
+                dict(r)
+                for r in conn.execute(
+                    "SELECT id, title, body, tag, project, created_at FROM notes WHERE project = ? ORDER BY id DESC LIMIT 30",
+                    (proj,),
+                ).fetchall()
+            ]
+        else:
+            tasks = [
+                dict(r)
+                for r in conn.execute(
+                    """
+                    SELECT id, title, due_date, priority, done, project, created_at
+                    FROM tasks
+                    ORDER BY done ASC,
+                             CASE priority WHEN 'high' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END,
+                             CASE WHEN due_date = '' THEN 1 ELSE 0 END,
+                             due_date ASC, id DESC
+                    """
+                ).fetchall()
+            ]
+            notes = [
+                dict(r)
+                for r in conn.execute(
+                    "SELECT id, title, body, tag, project, created_at FROM notes ORDER BY id DESC LIMIT 30"
+                ).fetchall()
+            ]
         currency = luma_life.get_setting(conn, "currency", luma_life.DEFAULT_CURRENCY)
         cap = float(luma_life.get_setting(conn, "monthly_cap", str(luma_life.DEFAULT_MONTHLY_CAP)))
         expenses = [
@@ -72,9 +101,13 @@ def collect_state() -> dict[str, Any]:
     spent = sum(float(r["subtotal"]) for r in cat_rows if r["currency"] == currency)
     today = dt.date.today().isoformat()
     overdue = sum(1 for t in tasks if not t["done"] and t["due_date"] and t["due_date"] < today)
+    mem_res = luma_memory.search_memories("", project=proj, limit=15)
     return {
         "today": today,
         "month": month,
+        "project": proj,
+        "projects": luma_memory.list_projects(),
+        "search_mode": "fts5_bm25" if luma_memory.supports_fts5() else "fallback_like",
         "profile": profile,
         "profile_exists": luma_profile.profile_exists(),
         "ai_tools": profile.get("ai_tools") or [],
@@ -82,6 +115,9 @@ def collect_state() -> dict[str, Any]:
         "tasks": tasks,
         "overdue_count": overdue,
         "notes": notes,
+        "memories": mem_res["results"],
+        "insights": luma_memory.compute_weekly_insights(proj),
+        "latest_gate": luma_memory.latest_gate_receipt(proj),
         "expenses": expenses,
         "budget": {
             "currency": currency,
@@ -103,7 +139,7 @@ def render_app_html(csrf_token: str) -> str:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="{CSP_HEADER}">
-<title>Luma — Personal AI Workspace</title>
+<title>Luma — Personal AI OS</title>
 <style>
   :root {{
     --bg:#0b1220; --surface:#131d31; --card:#17233a; --text:#f1f5f9; --muted:#94a3b8;
@@ -115,49 +151,50 @@ def render_app_html(csrf_token: str) -> str:
   }}
   * {{ box-sizing:border-box; }}
   body {{ margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.45; }}
-  .wrap {{ max-width:1120px; margin:0 auto; padding:24px 18px 64px; }}
-  header {{ display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:20px; flex-wrap:wrap; }}
+  .wrap {{ max-width:1180px; margin:0 auto; padding:24px 18px 64px; }}
+  header {{ display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; flex-wrap:wrap; }}
   h1 {{ margin:0; font-size:1.55rem; letter-spacing:-0.02em; }}
-  .sub {{ color:var(--muted); font-size:0.88rem; }}
-  .btn {{ background:var(--accent); color:#04101d; border:none; border-radius:9px; padding:8px 13px; font-weight:700; cursor:pointer; font-size:0.85rem; }}
+  .sub {{ color:var(--muted); font-size:0.86rem; }}
+  .toolbar {{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:18px; }}
+  .btn {{ background:var(--accent); color:#04101d; border:none; border-radius:9px; padding:8px 13px; font-weight:700; cursor:pointer; font-size:0.84rem; }}
   .btn.ghost {{ background:var(--surface); color:var(--text); border:1px solid var(--border); font-weight:600; }}
   .btn.ok {{ background:var(--ok); color:#052e16; }}
   .btn.danger {{ background:var(--danger); color:#fff; }}
-  .btn.sm {{ padding:5px 9px; font-size:0.78rem; }}
-  .kpis {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-bottom:20px; }}
-  .kpi {{ background:var(--card); border:1px solid var(--border); border-radius:14px; padding:15px; }}
-  .kpi .lbl {{ color:var(--muted); font-size:0.82rem; }}
-  .kpi .val {{ font-size:1.5rem; font-weight:800; margin-top:4px; }}
-  .grid {{ display:grid; grid-template-columns:1.2fr 0.8fr; gap:16px; }}
-  @media(max-width:860px) {{ .grid {{ grid-template-columns:1fr; }} }}
-  .card {{ background:var(--card); border:1px solid var(--border); border-radius:14px; padding:18px; margin-bottom:16px; }}
-  .card h2 {{ margin:0 0 12px; font-size:1.05rem; display:flex; justify-content:space-between; align-items:center; gap:8px; }}
-  form.row {{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }}
-  input, select, textarea {{
+  .btn.sm {{ padding:4px 9px; font-size:0.78rem; }}
+  .kpis {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:12px; margin-bottom:18px; }}
+  .kpi {{ background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; }}
+  .kpi .lbl {{ color:var(--muted); font-size:0.8rem; }}
+  .kpi .val {{ font-size:1.45rem; font-weight:800; margin-top:4px; }}
+  .grid {{ display:grid; grid-template-columns:1.18fr 0.82fr; gap:16px; }}
+  @media(max-width:900px) {{ .grid {{ grid-template-columns:1fr; }} }}
+  .card {{ background:var(--card); border:1px solid var(--border); border-radius:14px; padding:17px; margin-bottom:16px; }}
+  .card h2 {{ margin:0 0 11px; font-size:1.03rem; display:flex; justify-content:space-between; align-items:center; gap:8px; }}
+  form.row {{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:11px; }}
+  input, select {{
     font:inherit; background:var(--surface); color:var(--text); border:1px solid var(--border);
-    border-radius:8px; padding:8px 10px; font-size:0.88rem;
+    border-radius:8px; padding:7px 10px; font-size:0.86rem;
   }}
-  input.grow {{ flex:1; min-width:160px; }}
+  input.grow {{ flex:1; min-width:140px; }}
   ul.list {{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }}
   li.item {{ display:flex; align-items:center; gap:8px; padding:9px 11px; border:1px solid var(--border); border-radius:10px; flex-wrap:wrap; }}
   li.item.done .title {{ text-decoration:line-through; color:var(--muted); }}
   .title {{ flex:1; min-width:140px; overflow-wrap:anywhere; }}
-  .badge {{ font-size:0.7rem; text-transform:uppercase; font-weight:700; padding:2px 8px; border-radius:999px; }}
+  .badge {{ font-size:0.69rem; text-transform:uppercase; font-weight:700; padding:2px 8px; border-radius:999px; }}
   .b-high {{ background:rgba(251,113,133,0.18); color:var(--danger); }}
   .b-normal {{ background:rgba(56,189,248,0.18); color:var(--accent); }}
   .b-low {{ background:rgba(148,163,184,0.2); color:var(--muted); }}
   .b-ok {{ background:rgba(52,211,153,0.18); color:var(--ok); }}
-  .pill {{ display:inline-block; font-size:0.75rem; padding:3px 9px; border-radius:999px; border:1px solid var(--border); margin:2px 5px 2px 0; color:var(--accent); }}
-  .prompt {{ padding:9px 11px; border:1px dashed var(--border); border-radius:9px; font-size:0.86rem; cursor:pointer; }}
+  .pill {{ display:inline-block; font-size:0.74rem; padding:3px 9px; border-radius:999px; border:1px solid var(--border); margin:2px 5px 2px 0; color:var(--accent); }}
+  .prompt {{ padding:9px 11px; border:1px dashed var(--border); border-radius:9px; font-size:0.85rem; cursor:pointer; }}
   .prompt:hover {{ border-color:var(--accent); }}
-  .empty {{ color:var(--muted); font-style:italic; font-size:0.88rem; }}
+  .empty {{ color:var(--muted); font-style:italic; font-size:0.86rem; }}
   .toast {{
-    position:fixed; right:18px; bottom:18px; max-width:340px; padding:12px 14px;
+    position:fixed; right:18px; bottom:18px; max-width:360px; padding:12px 14px;
     background:var(--card); color:var(--text); border:1px solid var(--accent);
-    border-radius:10px; font-size:0.84rem; opacity:0; pointer-events:none; transition:opacity 0.2s;
+    border-radius:10px; font-size:0.84rem; opacity:0; pointer-events:none; transition:opacity 0.2s; z-index:99;
   }}
   .toast.show {{ opacity:1; }}
-  .bar-bg {{ width:100%; height:8px; background:var(--border); border-radius:999px; overflow:hidden; margin:8px 0 12px; }}
+  .bar-bg {{ width:100%; height:8px; background:var(--border); border-radius:999px; overflow:hidden; margin:8px 0 11px; }}
   .bar-fill {{ height:100%; background:var(--accent); }}
   .bar-fill.over {{ background:var(--danger); }}
 </style>
@@ -166,14 +203,26 @@ def render_app_html(csrf_token: str) -> str:
 <div class="wrap">
   <header>
     <div>
-      <h1 id="hdr-title">Luma</h1>
+      <h1 id="hdr-title">Luma OS</h1>
       <div class="sub" id="hdr-sub">Local Workspace</div>
     </div>
-    <div style="display:flex;gap:8px;align-items:center">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <button class="btn ghost" id="btn-analyze">Analyze &amp; Evolve</button>
       <button class="btn ghost" id="btn-theme">Theme</button>
     </div>
   </header>
+
+  <div class="toolbar">
+    <select id="active-project"><option value="">All projects</option></select>
+    <input class="grow" id="global-search" placeholder="Search memories, tasks, notes (Turkish &amp; symbols OK)...">
+    <button class="btn ghost" id="btn-search">Search</button>
+    <span class="sub" id="search-mode-pill"></span>
+  </div>
+
+  <section class="card" id="search-card" hidden>
+    <h2 id="h-search">Search Results <button class="btn ghost sm" id="btn-clear-search">Clear</button></h2>
+    <ul class="list" id="search-results"></ul>
+  </section>
 
   <section class="kpis" id="kpis"></section>
 
@@ -183,27 +232,40 @@ def render_app_html(csrf_token: str) -> str:
         <h2 id="h-tasks">Tasks</h2>
         <form class="row" id="f-task">
           <input class="grow" id="task-title" placeholder="New task..." required>
+          <input id="task-project" placeholder="project" style="width:105px">
           <input type="date" id="task-due">
           <select id="task-prio"><option value="normal">normal</option><option value="high">high</option><option value="low">low</option></select>
-          <button class="btn" type="submit" id="btn-add-task">Add</button>
+          <button class="btn" type="submit">Add</button>
         </form>
         <ul class="list" id="tasks-list"></ul>
+      </section>
+
+      <section class="card">
+        <h2 id="h-memory">Memory Bank (FTS5)</h2>
+        <form class="row" id="f-memory">
+          <input class="grow" id="mem-title" placeholder="Memory title..." required>
+          <select id="mem-kind">
+            <option value="fact">fact</option>
+            <option value="decision">decision</option>
+            <option value="preference">preference</option>
+            <option value="lesson">lesson</option>
+            <option value="anti_loop">anti_loop</option>
+          </select>
+          <input class="grow" id="mem-content" placeholder="Content / lesson / decision..." required>
+          <button class="btn" type="submit">Store</button>
+        </form>
+        <ul class="list" id="mem-list"></ul>
       </section>
 
       <section class="card">
         <h2 id="h-notes">Notes</h2>
         <form class="row" id="f-note">
           <input class="grow" id="note-title" placeholder="Title..." required>
-          <input id="note-tag" placeholder="tag" style="width:100px">
+          <input id="note-tag" placeholder="tag" style="width:90px">
           <input class="grow" id="note-body" placeholder="Short note...">
-          <button class="btn" type="submit" id="btn-add-note">Save</button>
+          <button class="btn" type="submit">Save</button>
         </form>
         <ul class="list" id="notes-list"></ul>
-      </section>
-
-      <section class="card">
-        <h2 id="h-prompts">Quick Prompts</h2>
-        <ul class="list" id="prompts-list"></ul>
       </section>
     </div>
 
@@ -223,10 +285,20 @@ def render_app_html(csrf_token: str) -> str:
             <option value="student">student</option>
           </select>
           <select id="pf-tone"><option value="plain">plain</option><option value="concise">concise</option><option value="detailed">detailed</option></select>
-          <input id="pf-currency" style="width:76px" placeholder="TRY">
-          <button class="btn" type="submit" id="btn-save-profile">Save</button>
+          <select id="pf-budget"><option value="balanced">balanced</option><option value="eco">eco (quota-saver)</option></select>
+          <input id="pf-currency" style="width:70px" placeholder="TRY">
+          <button class="btn" type="submit">Save</button>
         </form>
         <div id="ai-tools"></div>
+      </section>
+
+      <section class="card">
+        <h2 id="h-gate">Luma Gate (Static Scan)</h2>
+        <form class="row" id="f-gate">
+          <input class="grow" id="gate-path" placeholder="/path/to/project" required>
+          <button class="btn" type="submit">Scan</button>
+        </form>
+        <div id="gate-out" class="sub">100% static check — never executes project code.</div>
       </section>
 
       <section class="card">
@@ -239,11 +311,16 @@ def render_app_html(csrf_token: str) -> str:
         <div id="budget-meta" class="sub"></div>
         <div class="bar-bg"><div class="bar-fill" id="budget-bar"></div></div>
         <form class="row" id="f-expense">
-          <input type="number" step="0.01" id="exp-amt" placeholder="Amount" style="width:100px" required>
+          <input type="number" step="0.01" id="exp-amt" placeholder="Amount" style="width:96px" required>
           <input class="grow" id="exp-cat" placeholder="Category" required>
-          <button class="btn" type="submit" id="btn-add-exp">Add</button>
+          <button class="btn" type="submit">Add</button>
         </form>
         <ul class="list" id="exp-list"></ul>
+      </section>
+
+      <section class="card">
+        <h2 id="h-prompts">Quick Prompts</h2>
+        <ul class="list" id="prompts-list"></ul>
       </section>
     </div>
   </div>
@@ -253,9 +330,23 @@ def render_app_html(csrf_token: str) -> str:
 <script>
 const TOKEN = {token_js};
 let STATE = null;
+let ACTIVE_PROJECT = '';
 
-function esc(s) {{
-  return String(s ?? '').replace(/[&<>"']/g, c => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}}[c]));
+function mk(tag, attrs = {{}}, ...children) {{
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {{}})) {{
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'className') node.className = v;
+    else if (k === 'dataset') {{
+      for (const [dk, dv] of Object.entries(v)) node.dataset[dk] = String(dv);
+    }} else if (k === 'selected') node.selected = Boolean(v);
+    else node.setAttribute(k, String(v));
+  }}
+  for (const ch of children) {{
+    if (ch === null || ch === undefined || ch === false) continue;
+    node.appendChild(typeof ch === 'string' || typeof ch === 'number' ? document.createTextNode(String(ch)) : ch);
+  }}
+  return node;
 }}
 function showToast(msg, ms = 2600) {{
   const el = document.getElementById('toast');
@@ -265,11 +356,12 @@ function showToast(msg, ms = 2600) {{
   window._lumaToast = setTimeout(() => el.classList.remove('show'), ms);
 }}
 async function api(path, body = null) {{
+  const headers = {{ 'X-Luma-Token': TOKEN }};
   const opts = body === null
-    ? {{ method: 'GET' }}
+    ? {{ method: 'GET', headers }}
     : {{
         method: 'POST',
-        headers: {{ 'Content-Type': 'application/json', 'X-Luma-Token': TOKEN }},
+        headers: {{ ...headers, 'Content-Type': 'application/json' }},
         body: JSON.stringify(body),
       }};
   const res = await fetch(path, opts);
@@ -280,110 +372,181 @@ async function api(path, body = null) {{
 function copyText(text) {{
   if (navigator.clipboard && navigator.clipboard.writeText) {{
     navigator.clipboard.writeText(text).then(() => showToast('Copied!')).catch(() => showToast('Copied!'));
-  }} else {{
-    showToast('Copied!');
-  }}
+  }} else {{ showToast('Copied!'); }}
 }}
 function render() {{
   if (!STATE) return;
   const en = STATE.profile.language === 'en';
   document.documentElement.lang = en ? 'en' : 'tr';
-  document.getElementById('hdr-title').textContent = en ? 'Luma — Live Workspace' : 'Luma — Canlı Çalışma Alanı';
-  document.getElementById('hdr-sub').textContent = `${{STATE.today}} • ${{STATE.month}} • 127.0.0.1`;
+  document.getElementById('hdr-title').textContent = en ? 'Luma OS — Local Workspace' : 'Luma OS — Yerel Çalışma Alanı';
+  document.getElementById('hdr-sub').textContent = `${{STATE.today}} • ${{STATE.month}} • 127.0.0.1 • ${{STATE.search_mode}}`;
+  document.getElementById('search-mode-pill').textContent = `engine: ${{STATE.search_mode}}`;
   document.getElementById('btn-analyze').textContent = en ? 'Analyze & Evolve' : 'Analiz Et & Geliştir';
-  document.getElementById('btn-theme').textContent = en ? 'Theme' : 'Tema';
   document.getElementById('h-tasks').textContent = en ? 'Tasks' : 'Görevler';
+  document.getElementById('h-memory').textContent = en ? 'Memory Bank (FTS5)' : 'Hafıza Bankası (FTS5)';
   document.getElementById('h-notes').textContent = en ? 'Notes' : 'Notlar';
-  document.getElementById('h-prompts').textContent = en ? 'Quick Prompts (click to copy)' : 'Hızlı İstemler (tıkla kopyala)';
   document.getElementById('h-profile').textContent = en ? 'Profile & AI Tools' : 'Profil & AI Araçları';
   document.getElementById('h-inbox').textContent = (en ? 'Upgrade Inbox' : 'Geliştirme Kutusu') + ` (${{STATE.inbox.filter(x => x.status === 'pending').length}})`;
   document.getElementById('h-budget').textContent = (en ? 'Budget' : 'Bütçe') + ` (${{STATE.month}})`;
 
+  const sel = document.getElementById('active-project');
+  sel.replaceChildren(
+    mk('option', {{ value: '' }}, en ? 'All projects' : 'Tüm projeler'),
+    ...(STATE.projects || []).map(p => mk('option', {{ value: p, selected: p === ACTIVE_PROJECT }}, p))
+  );
+
   const openCnt = STATE.tasks.filter(t => !t.done).length;
-  const doneCnt = STATE.tasks.filter(t => t.done).length;
-  const pendingCnt = STATE.inbox.filter(x => x.status === 'pending').length;
+  const ins = STATE.insights || {{}};
   const rem = STATE.budget.remaining === null ? (en ? 'Unlimited' : 'Limitsiz') : `${{STATE.budget.remaining.toFixed(2)}} ${{STATE.budget.currency}}`;
-  document.getElementById('kpis').innerHTML = `
-    <div class="kpi"><div class="lbl">${{en ? 'Open Tasks' : 'Açık Görev'}}</div><div class="val">${{openCnt}}</div></div>
-    <div class="kpi"><div class="lbl">${{en ? 'Completed' : 'Tamamlanan'}}</div><div class="val">${{doneCnt}}</div></div>
-    <div class="kpi"><div class="lbl">${{en ? 'Pending Upgrades' : 'Bekleyen Öneri'}}</div><div class="val">${{pendingCnt}}</div></div>
-    <div class="kpi"><div class="lbl">${{en ? 'Budget Remaining' : 'Kalan Bütçe'}}</div><div class="val">${{esc(rem)}}</div></div>`;
+  const kpi = (lbl, val) => mk('div', {{ className: 'kpi' }}, mk('div', {{ className: 'lbl' }}, lbl), mk('div', {{ className: 'val' }}, val));
+  document.getElementById('kpis').replaceChildren(
+    kpi(en ? 'Open Tasks' : 'Açık Görev', openCnt),
+    kpi(en ? 'Done (7d)' : 'Biten (7g)', ins.completed_7d ?? 0),
+    kpi(en ? 'Overdue / Stale' : 'Geciken / Bekleyen', `${{ins.overdue_count ?? 0}} / ${{ins.stale_tasks_14d ?? 0}}`),
+    kpi(en ? 'Memories' : 'Hafıza', STATE.memories.length),
+    kpi(en ? 'Budget Left' : 'Kalan Bütçe', rem),
+  );
 
-  const tl = document.getElementById('tasks-list');
-  tl.innerHTML = STATE.tasks.length ? STATE.tasks.map(t => `
-    <li class="item ${{t.done ? 'done' : ''}}">
-      <span class="badge b-${{esc(t.priority)}}">${{esc(t.priority)}}</span>
-      <span class="title">${{esc(t.title)}} ${{t.due_date ? `<span class="sub">(${{esc(t.due_date)}})</span>` : ''}}</span>
-      ${{!t.done ? `<button class="btn ok sm" data-done="${{t.id}}">✓</button>` : ''}}
-      <button class="btn ghost sm" data-rm-task="${{t.id}}">✕</button>
-    </li>`).join('') : `<li class="empty">${{en ? 'No tasks yet.' : 'Henüz görev yok.'}}</li>`;
+  const tasksList = document.getElementById('tasks-list');
+  tasksList.replaceChildren(...(STATE.tasks.length ? STATE.tasks.map(t =>
+    mk('li', {{ className: 'item' + (t.done ? ' done' : '') }},
+      mk('span', {{ className: 'badge b-' + t.priority }}, t.priority),
+      mk('span', {{ className: 'title' }},
+        t.project ? mk('span', {{ className: 'pill' }}, t.project) : null,
+        t.title + ' ',
+        t.due_date ? mk('span', {{ className: 'sub' }}, `(${{t.due_date}})`) : null,
+      ),
+      !t.done ? mk('button', {{ className: 'btn ok sm', dataset: {{ done: t.id }} }}, '✓') : null,
+      mk('button', {{ className: 'btn ghost sm', dataset: {{ rmTask: t.id }} }}, '✕'),
+    )
+  ) : [mk('li', {{ className: 'empty' }}, en ? 'No tasks.' : 'Görev yok.')]));
 
-  const nl = document.getElementById('notes-list');
-  nl.innerHTML = STATE.notes.length ? STATE.notes.map(n => `
-    <li class="item">
-      <span class="badge b-ok">${{esc(n.tag)}}</span>
-      <span class="title"><strong>${{esc(n.title)}}</strong>${{n.body ? `<div class="sub">${{esc(n.body)}}</div>` : ''}}</span>
-      <button class="btn ghost sm" data-rm-note="${{n.id}}">✕</button>
-    </li>`).join('') : `<li class="empty">${{en ? 'No notes yet.' : 'Henüz not yok.'}}</li>`;
+  const memList = document.getElementById('mem-list');
+  memList.replaceChildren(...(STATE.memories.length ? STATE.memories.map(m =>
+    mk('li', {{ className: 'item' }},
+      mk('span', {{ className: 'badge b-' + (m.kind === 'anti_loop' ? 'high' : (m.kind === 'decision' ? 'ok' : 'normal')) }}, m.kind),
+      mk('span', {{ className: 'title' }}, mk('strong', {{}}, m.title), mk('div', {{ className: 'sub' }}, m.content)),
+      mk('button', {{ className: 'btn ghost sm', dataset: {{ archMem: m.id }} }}, '✕'),
+    )
+  ) : [mk('li', {{ className: 'empty' }}, en ? 'No memories yet.' : 'Henüz hafıza kaydı yok.')]));
 
-  document.getElementById('prompts-list').innerHTML = STATE.starter_prompts.map(p =>
-    `<li class="prompt" data-copy="${{esc(p)}}">${{esc(p)}}</li>`).join('');
+  const notesList = document.getElementById('notes-list');
+  notesList.replaceChildren(...(STATE.notes.length ? STATE.notes.map(n =>
+    mk('li', {{ className: 'item' }},
+      mk('span', {{ className: 'badge b-ok' }}, n.tag),
+      mk('span', {{ className: 'title' }}, mk('strong', {{}}, n.title), n.body ? mk('div', {{ className: 'sub' }}, n.body) : null),
+      mk('button', {{ className: 'btn ghost sm', dataset: {{ rmNote: n.id }} }}, '✕'),
+    )
+  ) : [mk('li', {{ className: 'empty' }}, en ? 'No notes.' : 'Not yok.')]));
+
+  document.getElementById('prompts-list').replaceChildren(...STATE.starter_prompts.map(p =>
+    mk('li', {{ className: 'prompt', dataset: {{ copy: p }} }}, p)
+  ));
 
   document.getElementById('pf-name').value = STATE.profile.name || '';
   document.getElementById('pf-lang').value = STATE.profile.language || 'tr';
   document.getElementById('pf-level').value = STATE.profile.skill_level || 'beginner';
   document.getElementById('pf-domain').value = ['general','software','game-dev','biochemistry','journalism','student'].includes(STATE.profile.domain) ? STATE.profile.domain : 'general';
   document.getElementById('pf-tone').value = STATE.profile.tone || 'plain';
+  document.getElementById('pf-budget').value = STATE.profile.budget_mode || 'balanced';
   document.getElementById('pf-currency').value = STATE.profile.currency || 'TRY';
-  document.getElementById('ai-tools').innerHTML = STATE.ai_tools.length
-    ? STATE.ai_tools.map(t => `<span class="pill">${{esc(t)}}</span>`).join('')
-    : `<span class="empty">${{en ? 'No AI tools detected.' : 'Algılanan AI aracı yok.'}}</span>`;
+  document.getElementById('ai-tools').replaceChildren(...(STATE.ai_tools.length
+    ? STATE.ai_tools.map(t => mk('span', {{ className: 'pill' }}, t))
+    : [mk('span', {{ className: 'empty' }}, en ? 'No AI tools detected.' : 'Algılanan AI aracı yok.')]));
 
-  const ib = document.getElementById('inbox-list');
-  ib.innerHTML = STATE.inbox.length ? STATE.inbox.slice(0, 8).map(item => `
-    <li class="item">
-      <span class="badge b-${{item.status === 'applied' ? 'ok' : (item.status === 'rejected' ? 'low' : 'normal')}}">${{esc(item.status)}}</span>
-      <span class="title"><strong>${{esc(item.title)}}</strong><div class="sub">${{esc(item.summary)}}</div></span>
-      ${{item.status === 'pending' ? `<button class="btn ok sm" data-apply="${{esc(item.id)}}">${{en ? 'Apply' : 'Uygula'}}</button><button class="btn ghost sm" data-reject="${{esc(item.id)}}">✕</button>` : ''}}
-      ${{item.status === 'applied' && item.snapshot_id ? `<button class="btn danger sm" data-rollback="${{esc(item.snapshot_id)}}">${{en ? 'Rollback' : 'Geri Al'}}</button>` : ''}}
-    </li>`).join('') : `<li class="empty">${{en ? 'Click "Analyze & Evolve" to generate tailored upgrades.' : 'Sana özel öneriler için "Analiz Et & Geliştir" butonuna tıkla.'}}</li>`;
+  const inboxList = document.getElementById('inbox-list');
+  inboxList.replaceChildren(...(STATE.inbox.length ? STATE.inbox.slice(0, 6).map(item =>
+    mk('li', {{ className: 'item' }},
+      mk('span', {{ className: 'badge b-' + (item.status === 'applied' ? 'ok' : (item.status === 'rejected' ? 'low' : 'normal')) }}, item.status),
+      mk('span', {{ className: 'title' }}, mk('strong', {{}}, item.title), mk('div', {{ className: 'sub' }}, item.summary)),
+      item.status === 'pending' ? mk('button', {{ className: 'btn ok sm', dataset: {{ apply: item.id }} }}, en ? 'Apply' : 'Uygula') : null,
+      item.status === 'pending' ? mk('button', {{ className: 'btn ghost sm', dataset: {{ reject: item.id }} }}, '✕') : null,
+      (item.status === 'applied' && item.snapshot_id) ? mk('button', {{ className: 'btn danger sm', dataset: {{ rollback: item.snapshot_id }} }}, en ? 'Rollback' : 'Geri Al') : null,
+    )
+  ) : [mk('li', {{ className: 'empty' }}, en ? 'Click Analyze & Evolve.' : 'Analiz Et & Geliştir butonuna tıkla.')]));
 
   const pct = STATE.budget.cap > 0 ? Math.min(100, (STATE.budget.spent / STATE.budget.cap) * 100) : 0;
   document.getElementById('budget-meta').textContent = `${{en ? 'Spent' : 'Harcanan'}}: ${{STATE.budget.spent.toFixed(2)}} ${{STATE.budget.currency}}` + (STATE.budget.cap > 0 ? ` / ${{STATE.budget.cap.toFixed(2)}}` : '');
   const bar = document.getElementById('budget-bar');
   bar.style.width = pct.toFixed(1) + '%';
   bar.classList.toggle('over', STATE.budget.cap > 0 && STATE.budget.spent > STATE.budget.cap);
-
-  document.getElementById('exp-list').innerHTML = STATE.expenses.slice(0, 8).map(e => `
-    <li class="item"><span class="badge b-normal">${{esc(e.category)}}</span><span class="title">${{Number(e.amount).toFixed(2)}} ${{esc(e.currency)}}</span></li>`).join('');
+  document.getElementById('exp-list').replaceChildren(...STATE.expenses.slice(0, 6).map(e =>
+    mk('li', {{ className: 'item' }},
+      mk('span', {{ className: 'badge b-normal' }}, e.category),
+      mk('span', {{ className: 'title' }}, `${{Number(e.amount).toFixed(2)}} ${{e.currency}}`),
+    )
+  ));
 }}
 async function refresh() {{
-  STATE = await api('/api/state');
+  const q = ACTIVE_PROJECT ? ('?project=' + encodeURIComponent(ACTIVE_PROJECT)) : '';
+  STATE = await api('/api/state' + q);
   render();
 }}
+document.getElementById('active-project').onchange = async (e) => {{
+  ACTIVE_PROJECT = e.target.value;
+  await refresh();
+}};
+document.getElementById('btn-search').onclick = async () => {{
+  const q = document.getElementById('global-search').value.trim();
+  if (!q) return;
+  try {{
+    const url = '/api/search?q=' + encodeURIComponent(q) + (ACTIVE_PROJECT ? '&project=' + encodeURIComponent(ACTIVE_PROJECT) : '');
+    const res = await api(url);
+    const nodes = [];
+    res.memories.forEach(m => nodes.push(mk('li', {{ className: 'item' }}, mk('span', {{ className: 'badge b-normal' }}, 'memory'), mk('span', {{ className: 'title' }}, mk('strong', {{}}, m.title), ` — ${{m.content}}`))));
+    res.tasks.forEach(t => nodes.push(mk('li', {{ className: 'item' }}, mk('span', {{ className: 'badge b-ok' }}, 'task'), mk('span', {{ className: 'title' }}, t.title))));
+    res.notes.forEach(n => nodes.push(mk('li', {{ className: 'item' }}, mk('span', {{ className: 'badge b-low' }}, 'note'), mk('span', {{ className: 'title' }}, mk('strong', {{}}, n.title)))));
+    document.getElementById('search-results').replaceChildren(...(nodes.length ? nodes : [mk('li', {{ className: 'empty' }}, 'No matches.')]));
+    document.getElementById('search-card').hidden = false;
+  }} catch (err) {{ showToast(err.message); }}
+}};
+document.getElementById('btn-clear-search').onclick = () => {{ document.getElementById('search-card').hidden = true; }};
 document.addEventListener('click', async (ev) => {{
   const t = ev.target;
   try {{
     if (t.dataset.done) {{ await api('/api/tasks/done', {{ id: Number(t.dataset.done) }}); await refresh(); }}
     else if (t.dataset.rmTask) {{ await api('/api/tasks/remove', {{ id: Number(t.dataset.rmTask) }}); await refresh(); }}
     else if (t.dataset.rmNote) {{ await api('/api/notes/remove', {{ id: Number(t.dataset.rmNote) }}); await refresh(); }}
-    else if (t.dataset.apply) {{ await api('/api/evolve/apply', {{ id: t.dataset.apply }}); showToast('Upgrade applied + snapshot saved.'); await refresh(); }}
+    else if (t.dataset.archMem) {{ await api('/api/memories/archive', {{ id: Number(t.dataset.archMem) }}); await refresh(); }}
+    else if (t.dataset.apply) {{ await api('/api/evolve/apply', {{ id: t.dataset.apply }}); showToast('Applied + snapshot saved.'); await refresh(); }}
     else if (t.dataset.reject) {{ await api('/api/evolve/reject', {{ id: t.dataset.reject }}); await refresh(); }}
-    else if (t.dataset.rollback) {{ await api('/api/evolve/rollback', {{ snapshot_id: t.dataset.rollback }}); showToast('Snapshot restored.'); await refresh(); }}
+    else if (t.dataset.rollback) {{ await api('/api/evolve/rollback', {{ snapshot_id: t.dataset.rollback }}); showToast('Rolled back.'); await refresh(); }}
     else if (t.dataset.copy) {{ copyText(t.dataset.copy); }}
   }} catch (err) {{ showToast(err.message); }}
 }});
 document.getElementById('f-task').onsubmit = async (e) => {{
   e.preventDefault();
   try {{
-    await api('/api/tasks/add', {{ title: document.getElementById('task-title').value, due_date: document.getElementById('task-due').value, priority: document.getElementById('task-prio').value }});
+    await api('/api/tasks/add', {{
+      title: document.getElementById('task-title').value,
+      project: document.getElementById('task-project').value || ACTIVE_PROJECT,
+      due_date: document.getElementById('task-due').value,
+      priority: document.getElementById('task-prio').value,
+    }});
+    e.target.reset(); await refresh();
+  }} catch (err) {{ showToast(err.message); }}
+}};
+document.getElementById('f-memory').onsubmit = async (e) => {{
+  e.preventDefault();
+  try {{
+    await api('/api/memories/add', {{
+      title: document.getElementById('mem-title').value,
+      kind: document.getElementById('mem-kind').value,
+      content: document.getElementById('mem-content').value,
+      project: ACTIVE_PROJECT,
+    }});
     e.target.reset(); await refresh();
   }} catch (err) {{ showToast(err.message); }}
 }};
 document.getElementById('f-note').onsubmit = async (e) => {{
   e.preventDefault();
   try {{
-    await api('/api/notes/add', {{ title: document.getElementById('note-title').value, tag: document.getElementById('note-tag').value || 'genel', body: document.getElementById('note-body').value }});
+    await api('/api/notes/add', {{
+      title: document.getElementById('note-title').value,
+      tag: document.getElementById('note-tag').value || 'genel',
+      body: document.getElementById('note-body').value,
+      project: ACTIVE_PROJECT,
+    }});
     e.target.reset(); await refresh();
   }} catch (err) {{ showToast(err.message); }}
 }};
@@ -403,15 +566,23 @@ document.getElementById('f-profile').onsubmit = async (e) => {{
       skill_level: document.getElementById('pf-level').value,
       domain: document.getElementById('pf-domain').value,
       tone: document.getElementById('pf-tone').value,
+      budget_mode: document.getElementById('pf-budget').value,
       currency: document.getElementById('pf-currency').value,
     }});
     showToast('Profile saved.'); await refresh();
   }} catch (err) {{ showToast(err.message); }}
 }};
+document.getElementById('f-gate').onsubmit = async (e) => {{
+  e.preventDefault();
+  try {{
+    const res = await api('/api/gate/scan', {{ path: document.getElementById('gate-path').value }});
+    document.getElementById('gate-out').textContent = `${{res.passed ? 'PASS' : 'FAIL'}} • Score ${{res.score}}/100 • ${{res.scanned_files}} files • ${{res.findings.length}} findings`;
+  }} catch (err) {{ showToast(err.message); }}
+}};
 document.getElementById('btn-analyze').onclick = async () => {{
   try {{
     const res = await api('/api/evolve/analyze', {{}});
-    showToast(`Added ${{res.created}} tailored proposal(s).`); await refresh();
+    showToast(`Added ${{res.created}} proposal(s).`); await refresh();
   }} catch (err) {{ showToast(err.message); }}
 }};
 if (localStorage.getItem('luma_theme') === 'light') document.body.classList.add('light');
@@ -446,6 +617,27 @@ def create_server(port: int = 0) -> tuple[ThreadingHTTPServer, str, str]:
         def log_message(self, format: str, *args: Any) -> None:
             return
 
+        def _valid_host(self) -> bool:
+            host = (self.headers.get("Host") or "").strip().lower()
+            actual_port = self.server.server_address[1]
+            allowed = {
+                f"127.0.0.1:{actual_port}",
+                f"localhost:{actual_port}",
+                "127.0.0.1",
+                "localhost",
+            }
+            return host in allowed
+
+        def _valid_origin(self) -> bool:
+            origin = (self.headers.get("Origin") or "").strip().lower()
+            if not origin:
+                return True
+            actual_port = self.server.server_address[1]
+            return origin in {
+                f"http://127.0.0.1:{actual_port}",
+                f"http://localhost:{actual_port}",
+            }
+
         def _send_json(self, payload: dict[str, Any], status: int = 200) -> None:
             body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
             self.send_response(status)
@@ -463,13 +655,17 @@ def create_server(port: int = 0) -> tuple[ThreadingHTTPServer, str, str]:
             obj = json.loads(raw) if raw else {}
             return obj if isinstance(obj, dict) else {}
 
-        def _authorized(self, body: dict[str, Any]) -> bool:
+        def _authorized(self, body: dict[str, Any] | None = None) -> bool:
             header_tok = self.headers.get("X-Luma-Token", "")
-            body_tok = str(body.get("token", ""))
+            body_tok = str((body or {}).get("token", ""))
             return secrets.compare_digest(header_tok or body_tok, csrf_token)
 
         def do_GET(self) -> None:
-            path = urlparse(self.path).path
+            if not self._valid_host():
+                self._send_json({"error": "Forbidden: invalid Host header"}, 403)
+                return
+            parsed = urlparse(self.path)
+            path = parsed.path
             if path in ("/", "/index.html"):
                 body = render_app_html(csrf_token).encode("utf-8")
                 self.send_response(200)
@@ -479,12 +675,25 @@ def create_server(port: int = 0) -> tuple[ThreadingHTTPServer, str, str]:
                 self.end_headers()
                 self.wfile.write(body)
                 return
-            if path == "/api/state":
-                self._send_json(collect_state())
-                return
+            if path.startswith("/api/"):
+                if not self._valid_origin() or not self._authorized():
+                    self._send_json({"error": "Forbidden: invalid session token or origin"}, 403)
+                    return
+                qs = parse_qs(parsed.query)
+                proj = (qs.get("project") or [""])[0]
+                if path == "/api/state":
+                    self._send_json(collect_state(proj))
+                    return
+                if path == "/api/search":
+                    q = (qs.get("q") or [""])[0]
+                    self._send_json(luma_memory.search_all(q, project=proj))
+                    return
             self._send_json({"error": "Not found"}, 404)
 
         def do_POST(self) -> None:
+            if not self._valid_host() or not self._valid_origin():
+                self._send_json({"error": "Forbidden: invalid Host or Origin header"}, 403)
+                return
             path = urlparse(self.path).path
             try:
                 body = self._read_json()
@@ -504,10 +713,11 @@ def create_server(port: int = 0) -> tuple[ThreadingHTTPServer, str, str]:
                     prio = str(body.get("priority", "normal"))
                     if prio not in luma_life.VALID_PRIORITIES:
                         prio = "normal"
-                    conn = luma_life.get_conn()
+                    proj = str(body.get("project", "") or "").strip()
+                    conn = luma_memory.get_conn()
                     cur = conn.execute(
-                        "INSERT INTO tasks (title, due_date, priority, created_at) VALUES (?, ?, ?, ?)",
-                        (title, due, prio, luma_life.now_iso()),
+                        "INSERT INTO tasks (title, due_date, priority, created_at, project) VALUES (?, ?, ?, ?, ?)",
+                        (title, due, prio, luma_life.now_iso(), proj),
                     )
                     conn.commit()
                     conn.close()
@@ -515,7 +725,7 @@ def create_server(port: int = 0) -> tuple[ThreadingHTTPServer, str, str]:
                     return
 
                 if path == "/api/tasks/done":
-                    conn = luma_life.get_conn()
+                    conn = luma_memory.get_conn()
                     conn.execute(
                         "UPDATE tasks SET done = 1, completed_at = ? WHERE id = ?",
                         (luma_life.now_iso(), int(body["id"])),
@@ -526,7 +736,7 @@ def create_server(port: int = 0) -> tuple[ThreadingHTTPServer, str, str]:
                     return
 
                 if path == "/api/tasks/remove":
-                    conn = luma_life.get_conn()
+                    conn = luma_memory.get_conn()
                     conn.execute("DELETE FROM tasks WHERE id = ?", (int(body["id"]),))
                     conn.commit()
                     conn.close()
@@ -537,10 +747,11 @@ def create_server(port: int = 0) -> tuple[ThreadingHTTPServer, str, str]:
                     title = str(body.get("title", "")).strip()
                     if not title:
                         raise ValueError("Note title cannot be empty.")
-                    conn = luma_life.get_conn()
+                    proj = str(body.get("project", "") or "").strip()
+                    conn = luma_memory.get_conn()
                     cur = conn.execute(
-                        "INSERT INTO notes (title, body, tag, created_at) VALUES (?, ?, ?, ?)",
-                        (title, str(body.get("body", "")), str(body.get("tag", "genel")) or "genel", luma_life.now_iso()),
+                        "INSERT INTO notes (title, body, tag, created_at, project) VALUES (?, ?, ?, ?, ?)",
+                        (title, str(body.get("body", "")), str(body.get("tag", "genel")) or "genel", luma_life.now_iso(), proj),
                     )
                     conn.commit()
                     conn.close()
@@ -548,11 +759,34 @@ def create_server(port: int = 0) -> tuple[ThreadingHTTPServer, str, str]:
                     return
 
                 if path == "/api/notes/remove":
-                    conn = luma_life.get_conn()
+                    conn = luma_memory.get_conn()
                     conn.execute("DELETE FROM notes WHERE id = ?", (int(body["id"]),))
                     conn.commit()
                     conn.close()
                     self._send_json({"ok": True})
+                    return
+
+                if path == "/api/memories/add":
+                    res = luma_memory.store_memory(
+                        title=str(body.get("title", "")),
+                        content=str(body.get("content", "")),
+                        kind=str(body.get("kind", "fact")),
+                        project=str(body.get("project", "")),
+                        tags=str(body.get("tags", "")),
+                        importance=int(body.get("importance", 3)),
+                        source="web",
+                    )
+                    self._send_json({"ok": True, **res})
+                    return
+
+                if path == "/api/memories/archive":
+                    res = luma_memory.archive_memory(int(body["id"]))
+                    self._send_json(res)
+                    return
+
+                if path == "/api/gate/scan":
+                    res = luma_gate.scan_repo(Path(str(body.get("path", ""))))
+                    self._send_json(res)
                     return
 
                 if path == "/api/expenses/add":
@@ -560,7 +794,7 @@ def create_server(port: int = 0) -> tuple[ThreadingHTTPServer, str, str]:
                     category = str(body.get("category", "")).strip()
                     if not category:
                         raise ValueError("Category cannot be empty.")
-                    conn = luma_life.get_conn()
+                    conn = luma_memory.get_conn()
                     active_cur = luma_life.get_setting(conn, "currency", luma_life.DEFAULT_CURRENCY)
                     cur = conn.execute(
                         "INSERT INTO expenses (month, amount, currency, category, note, created_at) VALUES (?, ?, ?, ?, ?, ?)",
@@ -573,7 +807,7 @@ def create_server(port: int = 0) -> tuple[ThreadingHTTPServer, str, str]:
 
                 if path == "/api/budget/cap":
                     amount = luma_life.validate_amount(float(body["amount"]), allow_zero=True)
-                    conn = luma_life.get_conn()
+                    conn = luma_memory.get_conn()
                     conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('monthly_cap', ?)", (str(amount),))
                     conn.commit()
                     conn.close()
@@ -587,6 +821,7 @@ def create_server(port: int = 0) -> tuple[ThreadingHTTPServer, str, str]:
                         skill_level=str(body.get("skill_level", "beginner")),
                         domain=str(body.get("domain", "general")),
                         tone=str(body.get("tone", "plain")),
+                        budget_mode=str(body.get("budget_mode", "balanced")),
                         currency=str(body.get("currency", "TRY")),
                     )
                     self._send_json({"ok": True, "profile": prof})
@@ -598,7 +833,7 @@ def create_server(port: int = 0) -> tuple[ThreadingHTTPServer, str, str]:
                     return
 
                 if path == "/api/evolve/analyze":
-                    created = luma_evolve.analyze_and_propose(luma_profile.load_profile(), luma_life.db_path())
+                    created = luma_evolve.analyze_and_propose(luma_profile.load_profile(), luma_memory.db_path())
                     self._send_json({"ok": True, "created": len(created), "proposals": created})
                     return
 
@@ -628,13 +863,13 @@ def create_server(port: int = 0) -> tuple[ThreadingHTTPServer, str, str]:
 
 def serve(port: int = 0, open_browser: bool = True) -> int:
     server, url, _token = create_server(port=port)
-    print(f"[OK] Luma App running at {url} (local only, Ctrl+C to stop)")
+    print(f"[OK] Luma OS running at {url} (local only, Ctrl+C to stop)")
     if open_browser:
         webbrowser.open(url)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\n[OK] Luma App stopped.")
+        print("\n[OK] Luma OS stopped.")
     finally:
         server.server_close()
     return 0

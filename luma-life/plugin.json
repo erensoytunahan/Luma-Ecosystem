@@ -1,8 +1,8 @@
 {
   "name": "luma-life",
   "displayName": "Luma Life",
-  "version": "1.1.0",
-  "description": "Personal daily assistant, adaptive user profile, safe local R&D inbox, task/note/budget organizer, and plain-language advisor.",
+  "version": "3.0.0",
+  "description": "Local-first Personal AI OS: zero-dep STDIO MCP server, Turkish-safe SQLite FTS5 memory, adaptive user profile, safe R&D inbox, live 127.0.0.1 web app, and tasks/notes/budget.",
   "author": "avci (avcomr)",
   "lineage": {
     "way": "way_of_avci",

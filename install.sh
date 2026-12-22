@@ -231,6 +231,8 @@ fi
 link_item "$ROOT_DIR/luma-build/scripts/luma-suite" "$STATE_DIR/bin/luma-suite"
 link_item "$ROOT_DIR/luma-build/scripts/suite.py" "$STATE_DIR/bin/suite.py"
 link_item "$ROOT_DIR/luma-life/scripts/luma_life.py" "$STATE_DIR/bin/luma-life"
+link_item "$ROOT_DIR/luma-life/scripts/luma_mcp.py" "$STATE_DIR/bin/luma-mcp"
+link_item "$ROOT_DIR/luma-build/scripts/luma_gate.py" "$STATE_DIR/bin/luma-gate"
 link_item "$ROOT_DIR/luma-desk/scripts/luma_files.py" "$STATE_DIR/bin/luma-files"
 link_item "$ROOT_DIR/luma_update.py" "$STATE_DIR/bin/luma-update"
 if [ "$UNINSTALL" = true ]; then

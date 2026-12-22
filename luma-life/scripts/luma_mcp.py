@@ -1,0 +1,438 @@
+#!/usr/bin/env python3
+"""Luma MCP Server — Zero-dependency JSON-RPC 2.0 STDIO server (MCP 2024-11-05).
+
+Exposes Luma's local-first memory (SQLite FTS5), bootstrap context, tasks, notes,
+adaptive profile, read-only evolve preview, and static Luma Gate scanner natively
+to Antigravity, Codex, Claude Code, Cursor, and Windsurf.
+
+Protocol invariant: stdout carries ONLY single-line JSON-RPC messages.
+All diagnostic logs go strictly to stderr.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+from typing import Any
+
+os.umask(0o077)
+
+_SCRIPT_DIR = Path(__file__).resolve().parent
+_BUILD_SCRIPTS = _SCRIPT_DIR.parent.parent / "luma-build" / "scripts"
+for _p in (str(_SCRIPT_DIR), str(_BUILD_SCRIPTS)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+import luma_evolve  # noqa: E402
+import luma_gate  # noqa: E402
+import luma_memory  # noqa: E402
+import luma_profile  # noqa: E402
+
+PROTOCOL_VERSION = "2024-11-05"
+SERVER_INFO = {"name": "luma-mcp", "version": "3.0.0"}
+
+TOOLS: list[dict[str, Any]] = [
+    {
+        "name": "luma_bootstrap",
+        "description": "Single-call session resume returning profile, open tasks, overdue count, top memories, anti-loop fixes, latest gate receipt, and pending upgrade count. Pass since_revision for incremental sync.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project": {"type": "string", "description": "Optional project filter."},
+                "since_revision": {"type": "integer", "description": "Optional previous revision number."},
+            },
+        },
+    },
+    {
+        "name": "luma_memory_store",
+        "description": "Store an evidence-backed, searchable memory record (fact, decision, preference, lesson, project_context, anti_loop) in local SQLite FTS5.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "title": {"type": "string"},
+                "content": {"type": "string"},
+                "kind": {"type": "string", "enum": list(luma_memory.VALID_KINDS)},
+                "project": {"type": "string"},
+                "tags": {"type": "string"},
+                "importance": {"type": "integer", "minimum": 1, "maximum": 5},
+                "source": {"type": "string"},
+                "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+                "signature": {"type": "string"},
+            },
+            "required": ["title", "content"],
+        },
+    },
+    {
+        "name": "luma_memory_search",
+        "description": "Search local memories using Turkish-aware FTS5 BM25 + exact symbol fallback (safe for C++, a-b, quotes).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string"},
+                "project": {"type": "string"},
+                "kind": {"type": "string", "enum": list(luma_memory.VALID_KINDS)},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 50},
+            },
+        },
+    },
+    {
+        "name": "luma_memory_archive",
+        "description": "Reversibly archive (soft-delete) a memory record by ID.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"id": {"type": "integer"}},
+            "required": ["id"],
+        },
+    },
+    {
+        "name": "luma_task_manage",
+        "description": "Manage local tasks (list, add, done, remove) scoped cleanly by project.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {"type": "string", "enum": ["list", "add", "done", "remove"]},
+                "project": {"type": "string"},
+                "title": {"type": "string"},
+                "due_date": {"type": "string"},
+                "priority": {"type": "string", "enum": ["low", "normal", "high"]},
+                "id": {"type": "integer"},
+                "include_done": {"type": "boolean"},
+            },
+            "required": ["action"],
+        },
+    },
+    {
+        "name": "luma_note_manage",
+        "description": "Manage local notes (list, add, search, remove) scoped cleanly by project.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {"type": "string", "enum": ["list", "add", "search", "remove"]},
+                "project": {"type": "string"},
+                "title": {"type": "string"},
+                "body": {"type": "string"},
+                "tag": {"type": "string"},
+                "query": {"type": "string"},
+                "id": {"type": "integer"},
+            },
+            "required": ["action"],
+        },
+    },
+    {
+        "name": "luma_profile_get",
+        "description": "Read the user's local adaptive profile (language, skill_level, domain, tone, currency, learned preferences, detected AI tools).",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "luma_profile_learn",
+        "description": "Record a concise user preference rule as data inside profile.json (never executable code).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"rule": {"type": "string"}},
+            "required": ["rule"],
+        },
+    },
+    {
+        "name": "luma_evolve_preview",
+        "description": "Read-only analysis previewing tailored domain-pack or workflow upgrade candidates without modifying disk.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "luma_gate_scan",
+        "description": "Run a 100% STATIC secret, safety, symlink-escape, and AI-slop scan on a directory. Never executes project code.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "path": {"type": "string"},
+                "staged": {"type": "boolean"},
+            },
+            "required": ["path"],
+        },
+    },
+]
+
+RESOURCES: list[dict[str, Any]] = [
+    {
+        "uri": "luma://profile",
+        "name": "Luma User Profile",
+        "description": "Current local adaptive profile JSON.",
+        "mimeType": "application/json",
+    },
+    {
+        "uri": "luma://bootstrap",
+        "name": "Luma Bootstrap Context",
+        "description": "Current single-call session resume snapshot JSON.",
+        "mimeType": "application/json",
+    },
+]
+
+
+def _log(msg: str) -> None:
+    print(f"[luma-mcp] {msg}", file=sys.stderr, flush=True)
+
+
+def _ok_tool(payload: Any) -> dict[str, Any]:
+    return {
+        "content": [{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}],
+        "isError": False,
+    }
+
+
+def _err_tool(message: str) -> dict[str, Any]:
+    return {
+        "content": [{"type": "text", "text": str(message)}],
+        "isError": True,
+    }
+
+
+def _call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(args, dict):
+        return _err_tool("Tool arguments must be a JSON object.")
+
+    try:
+        if name == "luma_bootstrap":
+            pending = len(luma_evolve.list_inbox(status="pending"))
+            res = luma_memory.bootstrap_context(
+                project=str(args.get("project", "")),
+                since_revision=args.get("since_revision"),
+                profile=luma_profile.load_profile(),
+                pending_upgrades_count=pending,
+            )
+            return _ok_tool(res)
+
+        if name == "luma_memory_store":
+            res = luma_memory.store_memory(
+                title=str(args["title"]),
+                content=str(args["content"]),
+                kind=str(args.get("kind", "fact")),
+                project=str(args.get("project", "")),
+                tags=str(args.get("tags", "")),
+                importance=int(args.get("importance", 3)),
+                source=str(args.get("source", "mcp")),
+                confidence=float(args.get("confidence", 1.0)),
+                signature=str(args.get("signature", "")),
+            )
+            return _ok_tool(res)
+
+        if name == "luma_memory_search":
+            res = luma_memory.search_memories(
+                str(args.get("query", "")),
+                project=str(args.get("project", "")),
+                kind=str(args.get("kind", "")),
+                limit=int(args.get("limit", 15)),
+            )
+            return _ok_tool(res)
+
+        if name == "luma_memory_archive":
+            return _ok_tool(luma_memory.archive_memory(int(args["id"])))
+
+        if name == "luma_task_manage":
+            action = str(args.get("action", "")).lower()
+            proj = str(args.get("project", "")).strip()
+            conn = luma_memory.get_conn()
+            try:
+                if action == "list":
+                    clauses = []
+                    params: list[Any] = []
+                    if not args.get("include_done"):
+                        clauses.append("done = 0")
+                    if proj:
+                        clauses.append("project = ?")
+                        params.append(proj)
+                    where = ("WHERE " + " AND ".join(clauses)) if clauses else ""
+                    rows = [
+                        dict(r)
+                        for r in conn.execute(
+                            f"SELECT id, title, due_date, priority, done, project FROM tasks {where} ORDER BY done ASC, id DESC LIMIT 50",
+                            params,
+                        ).fetchall()
+                    ]
+                    return _ok_tool({"tasks": rows})
+                if action == "add":
+                    title = str(args.get("title", "")).strip()
+                    if not title:
+                        return _err_tool("Task title cannot be empty.")
+                    prio = str(args.get("priority", "normal"))
+                    if prio not in luma_memory.VALID_PRIORITIES:
+                        prio = "normal"
+                    cur = conn.execute(
+                        "INSERT INTO tasks (title, due_date, priority, created_at, project) VALUES (?, ?, ?, ?, ?)",
+                        (title, str(args.get("due_date", "")), prio, luma_memory.now_iso(), proj),
+                    )
+                    conn.commit()
+                    return _ok_tool({"ok": True, "id": int(cur.lastrowid)})
+                if action == "done":
+                    cur = conn.execute(
+                        "UPDATE tasks SET done = 1, completed_at = ? WHERE id = ?",
+                        (luma_memory.now_iso(), int(args["id"])),
+                    )
+                    conn.commit()
+                    return _ok_tool({"ok": cur.rowcount > 0, "id": int(args["id"])})
+                if action == "remove":
+                    cur = conn.execute("DELETE FROM tasks WHERE id = ?", (int(args["id"]),))
+                    conn.commit()
+                    return _ok_tool({"ok": cur.rowcount > 0, "id": int(args["id"])})
+                return _err_tool(f"Unknown task action: {action}")
+            finally:
+                conn.close()
+
+        if name == "luma_note_manage":
+            action = str(args.get("action", "")).lower()
+            proj = str(args.get("project", "")).strip()
+            conn = luma_memory.get_conn()
+            try:
+                if action == "list":
+                    if proj:
+                        rows = [
+                            dict(r)
+                            for r in conn.execute(
+                                "SELECT id, title, body, tag, project, created_at FROM notes WHERE project = ? ORDER BY id DESC LIMIT 30",
+                                (proj,),
+                            ).fetchall()
+                        ]
+                    else:
+                        rows = [
+                            dict(r)
+                            for r in conn.execute(
+                                "SELECT id, title, body, tag, project, created_at FROM notes ORDER BY id DESC LIMIT 30"
+                            ).fetchall()
+                        ]
+                    return _ok_tool({"notes": rows})
+                if action == "add":
+                    title = str(args.get("title", "")).strip()
+                    if not title:
+                        return _err_tool("Note title cannot be empty.")
+                    cur = conn.execute(
+                        "INSERT INTO notes (title, body, tag, created_at, project) VALUES (?, ?, ?, ?, ?)",
+                        (title, str(args.get("body", "")), str(args.get("tag", "genel")) or "genel", luma_memory.now_iso(), proj),
+                    )
+                    conn.commit()
+                    return _ok_tool({"ok": True, "id": int(cur.lastrowid)})
+                if action == "search":
+                    q = str(args.get("query", "")).strip()
+                    res = luma_memory.search_all(q, project=proj, limit=20)
+                    return _ok_tool({"notes": res["notes"]})
+                if action == "remove":
+                    cur = conn.execute("DELETE FROM notes WHERE id = ?", (int(args["id"]),))
+                    conn.commit()
+                    return _ok_tool({"ok": cur.rowcount > 0, "id": int(args["id"])})
+                return _err_tool(f"Unknown note action: {action}")
+            finally:
+                conn.close()
+
+        if name == "luma_profile_get":
+            return _ok_tool(luma_profile.load_profile())
+
+        if name == "luma_profile_learn":
+            return _ok_tool(luma_profile.add_learned_preference(str(args["rule"])))
+
+        if name == "luma_evolve_preview":
+            candidates = luma_evolve.preview_upgrades(luma_profile.load_profile(), luma_memory.db_path())
+            return _ok_tool({"candidates": candidates, "note": "Read-only preview. Apply via CLI or Luma App."})
+
+        if name == "luma_gate_scan":
+            res = luma_gate.scan_repo(Path(str(args["path"])), staged_only=bool(args.get("staged", False)))
+            return _ok_tool(res)
+
+        return _err_tool(f"Unknown tool: {name}")
+    except (KeyError, ValueError, TypeError) as exc:
+        return _err_tool(str(exc))
+
+
+def handle_request(req: Any) -> dict[str, Any] | None:
+    if not isinstance(req, dict):
+        return {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid Request"}}
+
+    has_id = "id" in req
+    req_id = req.get("id")
+    method = req.get("method")
+
+    if not isinstance(method, str) or not method:
+        if not has_id:
+            return None
+        return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32600, "message": "Invalid Request"}}
+
+    # Notifications (no id field) must NEVER receive a response
+    if not has_id:
+        return None
+
+    if method == "initialize":
+        return {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {
+                "protocolVersion": PROTOCOL_VERSION,
+                "capabilities": {"tools": {}, "resources": {}},
+                "serverInfo": SERVER_INFO,
+            },
+        }
+
+    if method == "ping":
+        return {"jsonrpc": "2.0", "id": req_id, "result": {}}
+
+    if method == "tools/list":
+        return {"jsonrpc": "2.0", "id": req_id, "result": {"tools": TOOLS}}
+
+    if method == "tools/call":
+        params = req.get("params") or {}
+        if not isinstance(params, dict) or not isinstance(params.get("name"), str):
+            return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32602, "message": "Invalid params"}}
+        result = _call_tool(params["name"], params.get("arguments") or {})
+        return {"jsonrpc": "2.0", "id": req_id, "result": result}
+
+    if method == "resources/list":
+        return {"jsonrpc": "2.0", "id": req_id, "result": {"resources": RESOURCES}}
+
+    if method == "resources/read":
+        params = req.get("params") or {}
+        uri = str(params.get("uri", ""))
+        if uri == "luma://profile":
+            text = json.dumps(luma_profile.load_profile(), ensure_ascii=False)
+            return {"jsonrpc": "2.0", "id": req_id, "result": {"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}}
+        if uri == "luma://bootstrap":
+            pending = len(luma_evolve.list_inbox(status="pending"))
+            text = json.dumps(
+                luma_memory.bootstrap_context(
+                    profile=luma_profile.load_profile(),
+                    pending_upgrades_count=pending,
+                ),
+                ensure_ascii=False,
+            )
+            return {"jsonrpc": "2.0", "id": req_id, "result": {"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}}
+        return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32002, "message": f"Resource not found: {uri}"}}
+
+    return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32601, "message": f"Method not found: {method}"}}
+
+
+def main() -> int:
+    # Ensure UTF-8 stdio framing across platforms
+    try:
+        sys.stdin.reconfigure(encoding="utf-8")
+        sys.stdout.reconfigure(encoding="utf-8")
+    except (AttributeError, OSError):
+        pass
+
+    _log("Starting Luma STDIO MCP server v3.0.0")
+    for raw_line in sys.stdin:
+        line = raw_line.strip()
+        if not line:
+            continue
+        try:
+            req = json.loads(line)
+        except json.JSONDecodeError as exc:
+            err = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": f"Parse error: {exc}"}}
+            sys.stdout.write(json.dumps(err, ensure_ascii=False) + "\n")
+            sys.stdout.flush()
+            continue
+
+        resp = handle_request(req)
+        if resp is not None:
+            sys.stdout.write(json.dumps(resp, ensure_ascii=False) + "\n")
+            sys.stdout.flush()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

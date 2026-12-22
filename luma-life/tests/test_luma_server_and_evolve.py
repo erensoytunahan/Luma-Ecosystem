@@ -142,7 +142,8 @@ class TestLumaServerAndEvolveE2E(unittest.TestCase):
             prop_id = ev_res["proposals"][0]["id"]
             self.assertEqual(post("/api/evolve/apply", {"id": prop_id})[0], 200)
 
-            with urllib.request.urlopen(url + "/api/state", timeout=5) as resp:
+            req_state = urllib.request.Request(url + "/api/state", headers={"X-Luma-Token": token})
+            with urllib.request.urlopen(req_state, timeout=5) as resp:
                 state = json.loads(resp.read().decode("utf-8"))
             self.assertEqual(state["profile"]["name"], "Eclipse")
             self.assertEqual(len(state["tasks"]), 1)

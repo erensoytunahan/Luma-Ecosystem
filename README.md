@@ -16,8 +16,8 @@ Günlük yaşam, web araştırması, masaüstü otomasyonu, belge/sunum üretimi
 | :--- | :--- | :--- |
 | **`luma-web`** | Akıllı web tarama, çok kaynaklı araştırma, alışveriş & seyahat planlama, uzun içerik özetleme ve bilgi doğrulama | 5 skill, 1 ajan (`luma-web/`) |
 | **`luma-desk`** | Dosya & uygulama organizasyonu (`luma_files.py`), PDF/Excel yardımı, sorun giderme, otomasyon ve yaratıcı belge/sunum desteği | 6 skill, 2 ajan (`luma-desk/`) |
-| **`luma-build`** | Sade proje başlatma, 1 sayfalık PRD & milestone planlama, temiz kodlama ve bug testi ekibi (`project-manager`, `head-engineer`, `quality-tester`) | 11 skill, 3 ajan (`luma-build/`) |
-| **`luma-life`** | Adaptif kullanıcı profili (`init`/`profile`), güvenli kişisel Ar-Ge kutusu (`evolve`), günlük & haftalık değerlendirme, yerel HTML görsel pano (`luma-life dashboard`), görev/not/bütçe CLI | 6 skill, 1 ajan (`luma-life/`) |
+| **`luma-build`** | Sade proje başlatma, 1 sayfalık PRD & milestone planlama, temiz kodlama, bug testi ve deterministik **Luma Gate** (`luma-gate`) | 12 skill, 3 ajan (`luma-build/`) |
+| **`luma-life`** | Zero-dep **STDIO MCP** sunucusu (`luma-mcp`), Türkçe uyumlu **SQLite FTS5 hafıza**, adaptif profil (`eco` kota modu), güvenli Ar-Ge kutusu, canlı `127.0.0.1` web uygulaması, görev/not/bütçe | 7 skill, 1 ajan (`luma-life/`) |
 
 ---
 

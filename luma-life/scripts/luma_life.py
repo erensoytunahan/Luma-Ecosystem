@@ -23,6 +23,7 @@ if _SCRIPT_DIR not in sys.path:
     sys.path.insert(0, _SCRIPT_DIR)
 
 import luma_evolve  # noqa: E402
+import luma_memory  # noqa: E402
 import luma_profile  # noqa: E402
 
 ORIGIN_TEXT = (
@@ -50,63 +51,9 @@ def db_path() -> Path:
 
 
 def get_conn() -> sqlite3.Connection:
-    conn = sqlite3.connect(str(db_path()))
-    if os.name == "posix":
+    conn = luma_memory.get_conn()
+    if os.name == "posix" and db_path().exists():
         db_path().chmod(0o600)
-    conn.row_factory = sqlite3.Row
-    conn.executescript(
-        """
-        CREATE TABLE IF NOT EXISTS settings (
-            key TEXT PRIMARY KEY,
-            value TEXT NOT NULL
-        );
-
-        CREATE TABLE IF NOT EXISTS tasks (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            title TEXT NOT NULL,
-            due_date TEXT NOT NULL DEFAULT '',
-            priority TEXT NOT NULL DEFAULT 'normal',
-            done INTEGER NOT NULL DEFAULT 0,
-            created_at TEXT NOT NULL,
-            completed_at TEXT NOT NULL DEFAULT ''
-        );
-
-        CREATE TABLE IF NOT EXISTS notes (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            title TEXT NOT NULL,
-            body TEXT NOT NULL DEFAULT '',
-            tag TEXT NOT NULL DEFAULT 'genel',
-            created_at TEXT NOT NULL
-        );
-
-        CREATE TABLE IF NOT EXISTS expenses (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            month TEXT NOT NULL,
-            amount REAL NOT NULL,
-            currency TEXT NOT NULL DEFAULT 'TRY',
-            category TEXT NOT NULL,
-            note TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL
-        );
-        """
-    )
-    for table in ("tasks", "notes"):
-        columns = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
-        if "project" not in columns:
-            conn.execute(f"ALTER TABLE {table} ADD COLUMN project TEXT NOT NULL DEFAULT ''")
-    cols = {row["name"] for row in conn.execute("PRAGMA table_info(expenses)").fetchall()}
-    if "currency" not in cols:
-        conn.execute("ALTER TABLE expenses ADD COLUMN currency TEXT NOT NULL DEFAULT 'TRY'")
-
-    conn.execute(
-        "INSERT OR IGNORE INTO settings (key, value) VALUES ('monthly_cap', ?)",
-        (str(DEFAULT_MONTHLY_CAP),),
-    )
-    conn.execute(
-        "INSERT OR IGNORE INTO settings (key, value) VALUES ('currency', ?)",
-        (DEFAULT_CURRENCY,),
-    )
-    conn.commit()
     return conn
 
 
@@ -918,42 +865,63 @@ def cmd_backup(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_memory(args: argparse.Namespace) -> int:
+    action = args.mem_action
+    if action == "add":
+        res = luma_memory.store_memory(
+            title=args.title,
+            content=args.content,
+            kind=args.kind,
+            project=args.project or "",
+            tags=args.tags or "",
+            importance=args.importance,
+            source=args.source or "cli",
+            signature=args.signature or "",
+        )
+        m = res["memory"]
+        state = "deduplicated" if res.get("deduplicated") else "stored"
+        print(f"[OK] Memory #{m['id']} ({state}, {m['kind']}): {m['title']}")
+        return 0
+    if action in ("search", "list"):
+        q = args.query if action == "search" else ""
+        res = luma_memory.search_memories(q, project=args.project or "", kind=args.kind or "", limit=args.limit)
+        print(f"Memory results ({res['search_mode']}): {len(res['results'])}")
+        for m in res["results"]:
+            proj = f"[{m['project']}] " if m["project"] else ""
+            print(f"- #{m['id']} ({m['kind']}, imp={m['importance']}) {proj}{m['title']} — {m['content']}")
+        return 0
+    if action == "archive":
+        luma_memory.archive_memory(args.id)
+        print(f"[OK] Archived memory #{args.id}")
+        return 0
+    raise ValueError(f"Unknown memory action: {action}")
+
+
+def cmd_bootstrap(args: argparse.Namespace) -> int:
+    pending = len(luma_evolve.list_inbox(status="pending"))
+    ctx = luma_memory.bootstrap_context(
+        project=args.project or "",
+        since_revision=args.since_revision,
+        profile=luma_profile.load_profile(),
+        pending_upgrades_count=pending,
+    )
+    print(json.dumps(ctx, indent=2, ensure_ascii=False))
+    return 0
+
+
+def cmd_mcp_config(_args: argparse.Namespace) -> int:
+    mcp_script = str((Path(__file__).resolve().parent / "luma_mcp.py").resolve())
+    cfg = {"mcpServers": {"luma": {"command": "python3", "args": [mcp_script]}}}
+    print(json.dumps(cfg, indent=2))
+    return 0
+
+
 def cmd_restore(args: argparse.Namespace) -> int:
     target = args.target.strip()
     zip_path = Path(target).expanduser()
     if zip_path.suffix.lower() == ".zip" and zip_path.is_file():
-        base = state_dir()
-        allowed_prefixes = ("profile.json", "luma.db", "custom-skills/", "custom-templates/", "custom-rules/")
-        with zipfile.ZipFile(zip_path, "r") as zf:
-            if zf.testzip():
-                raise ValueError("Backup archive is corrupted.")
-            infos = zf.infolist()
-            for info in infos:
-                norm = info.filename.replace("\\", "/")
-                is_symlink = ((info.external_attr >> 16) & 0o170000) == 0o120000
-                if is_symlink or norm.startswith("/") or ".." in Path(norm).parts:
-                    raise ValueError(f"Unsafe archive entry blocked: {info.filename}")
-                if not any(norm == p or norm.startswith(p) for p in allowed_prefixes):
-                    raise ValueError(f"Unexpected archive entry blocked: {info.filename}")
-
-            for folder_name in ("custom-skills", "custom-templates", "custom-rules"):
-                folder = base / folder_name
-                if folder.is_dir() and not folder.is_symlink():
-                    shutil.rmtree(folder)
-            if "profile.json" not in {i.filename.replace("\\", "/") for i in infos} and (base / "profile.json").exists():
-                (base / "profile.json").unlink()
-
-            with tempfile.TemporaryDirectory(dir=str(base)) as tmp_dir:
-                tmp = Path(tmp_dir)
-                zf.extractall(tmp)
-                for extracted in tmp.rglob("*"):
-                    if not extracted.is_file():
-                        continue
-                    rel = extracted.relative_to(tmp)
-                    dest = base / rel
-                    dest.parent.mkdir(parents=True, exist_ok=True)
-                    os.replace(extracted, dest)
-        print(f"[OK] Restored backup from {zip_path} ({len(infos)} entries)")
+        result = luma_evolve.restore_archive(zip_path)
+        print(f"[OK] Restored backup from {zip_path} ({result['restored_entries']} entries)")
         return 0
 
     result = luma_evolve.rollback_snapshot(target)
@@ -1208,6 +1176,38 @@ def build_parser() -> argparse.ArgumentParser:
     p_app.add_argument("--port", type=int, default=0, help="Port number (default: auto)")
     p_app.add_argument("--no-open", action="store_true", help="Do not open browser automatically")
     p_app.set_defaults(func=cmd_app)
+
+    p_mem = sub.add_parser("memory", help="Structured local FTS5 memory bank")
+    m_sub = p_mem.add_subparsers(dest="mem_action", required=True)
+    m_add = m_sub.add_parser("add", help="Store a memory record")
+    m_add.add_argument("title")
+    m_add.add_argument("content")
+    m_add.add_argument("--kind", choices=luma_memory.VALID_KINDS, default="fact")
+    m_add.add_argument("--project", default="")
+    m_add.add_argument("--tags", default="")
+    m_add.add_argument("--importance", type=int, default=3)
+    m_add.add_argument("--source", default="cli")
+    m_add.add_argument("--signature", default="")
+    m_s = m_sub.add_parser("search", help="Search memories (Turkish-safe FTS5 + symbol fallback)")
+    m_s.add_argument("query")
+    m_s.add_argument("--project", default="")
+    m_s.add_argument("--kind", default="")
+    m_s.add_argument("--limit", type=int, default=15)
+    m_l = m_sub.add_parser("list", help="List recent memories")
+    m_l.add_argument("--project", default="")
+    m_l.add_argument("--kind", default="")
+    m_l.add_argument("--limit", type=int, default=15)
+    m_a = m_sub.add_parser("archive", help="Archive a memory record")
+    m_a.add_argument("id", type=int)
+    p_mem.set_defaults(func=cmd_memory)
+
+    p_bs = sub.add_parser("bootstrap", help="Single-call JSON session resume snapshot")
+    p_bs.add_argument("--project", default="")
+    p_bs.add_argument("--since-revision", type=int, default=None)
+    p_bs.set_defaults(func=cmd_bootstrap)
+
+    p_mcp = sub.add_parser("mcp-config", help="Print MCP server config JSON for AI clients")
+    p_mcp.set_defaults(func=cmd_mcp_config)
 
     p_dash = sub.add_parser("dashboard", help="Yerel HTML kişisel özet panosunu oluştur ve tarayıcıda aç")
     p_dash.add_argument("--month", help="Bütçe ayı (YYYY-MM)")

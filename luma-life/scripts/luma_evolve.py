@@ -116,6 +116,7 @@ def propose_upgrade(
     body: str,
     rationale: str = "",
     slug: str = "",
+    deterministic_id: bool = False,
 ) -> dict[str, Any]:
     title_clean = title.strip()
     if not title_clean:
@@ -130,13 +131,19 @@ def propose_upgrade(
         raise ValueError("Proposal body cannot be empty.")
 
     safe_slug = validate_slug(slug if slug else slugify(title_clean))
-    stamp = dt.datetime.now().strftime("%Y%m%d%H%M%S")
-    proposal_id = f"{stamp}-{safe_slug}"[:64]
-
-    counter = 1
-    while _proposal_path(proposal_id).exists():
-        proposal_id = f"{stamp}-{safe_slug[:40]}-{counter}"
-        counter += 1
+    if deterministic_id:
+        proposal_id = safe_slug
+        target = _proposal_path(proposal_id)
+        if target.exists():
+            return load_proposal(proposal_id)
+    else:
+        stamp = dt.datetime.now().strftime("%Y%m%d%H%M%S")
+        proposal_id = f"{stamp}-{safe_slug}"[:64]
+        counter = 1
+        while _proposal_path(proposal_id).exists():
+            proposal_id = f"{stamp}-{safe_slug[:40]}-{counter}"
+            counter += 1
+        target = _proposal_path(proposal_id)
 
     proposal: dict[str, Any] = {
         "id": proposal_id,
@@ -153,7 +160,17 @@ def propose_upgrade(
         "snapshot_id": "",
         "target_path": "",
     }
-    _atomic_write_text(_proposal_path(proposal_id), json.dumps(proposal, indent=2, ensure_ascii=False) + "\n")
+    encoded = json.dumps(proposal, indent=2, ensure_ascii=False) + "\n"
+    if deterministic_id:
+        # Atomic exclusive create prevents duplicate proposals under concurrent calls
+        try:
+            fd = os.open(str(target), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(encoded)
+        except FileExistsError:
+            return load_proposal(proposal_id)
+    else:
+        _atomic_write_text(target, encoded)
     return proposal
 
 
@@ -195,9 +212,11 @@ def create_snapshot(label: str = "auto") -> dict[str, Any]:
         tmp = Path(tmp_dir)
         tmp_zip = tmp / "snapshot.zip"
         with zipfile.ZipFile(tmp_zip, "w", zipfile.ZIP_DEFLATED) as zf:
+            entries: list[str] = []
             prof = base / "profile.json"
             if prof.is_file() and not prof.is_symlink():
                 zf.write(prof, "profile.json")
+                entries.append("profile.json")
 
             db_file = base / "luma.db"
             if db_file.is_file() and not db_file.is_symlink():
@@ -205,6 +224,7 @@ def create_snapshot(label: str = "auto") -> dict[str, Any]:
                 with sqlite3.connect(str(db_file)) as src, sqlite3.connect(str(db_copy)) as dst:
                     src.backup(dst)
                 zf.write(db_copy, "luma.db")
+                entries.append("luma.db")
 
             for folder_name in ("custom-skills", "custom-templates", "custom-rules"):
                 folder = base / folder_name
@@ -212,7 +232,18 @@ def create_snapshot(label: str = "auto") -> dict[str, Any]:
                     continue
                 for item in folder.rglob("*"):
                     if item.is_file() and not item.is_symlink():
-                        zf.write(item, str(item.relative_to(base)))
+                        rel = str(item.relative_to(base))
+                        zf.write(item, rel)
+                        entries.append(rel)
+
+            manifest = {
+                "format": "luma-snapshot-v1",
+                "id": snap_id,
+                "label": safe_label,
+                "created_at": now_iso(),
+                "entries": entries,
+            }
+            zf.writestr(".luma-snapshot.json", json.dumps(manifest, indent=2) + "\n")
 
         with zipfile.ZipFile(tmp_zip, "r") as zf:
             bad = zf.testzip()
@@ -345,35 +376,38 @@ DOMAIN_PACKS: dict[str, dict[str, str]] = {
 }
 
 
-def analyze_and_propose(profile: dict[str, Any], db_file: Path) -> list[dict[str, Any]]:
+def preview_upgrades(profile: dict[str, Any], db_file: Path) -> list[dict[str, Any]]:
+    """Read-only upgrade analysis. Returns candidate proposals without writing to disk."""
     existing_slugs = {str(item.get("slug", "")) for item in list_inbox()}
-    created: list[dict[str, Any]] = []
+    candidates: list[dict[str, Any]] = []
     domain = str(profile.get("domain", "general")).strip().lower()
     level = str(profile.get("skill_level", "beginner")).strip().lower()
     lang = str(profile.get("language", "tr")).strip().lower()
 
-    # 1. Domain pack match
     pack = DOMAIN_PACKS.get(domain)
     if not pack:
         for key, candidate in DOMAIN_PACKS.items():
-            if key in domain or (key == "biochemistry" and "biyo" in domain) or (key == "game-dev" and "oyun" in domain) or (key == "journalism" and "gazet" in domain) or (key == "student" and ("ogren" in domain or "öğren" in domain)):
+            if (
+                key in domain
+                or (key == "biochemistry" and "biyo" in domain)
+                or (key == "game-dev" and "oyun" in domain)
+                or (key == "journalism" and "gazet" in domain)
+                or (key == "student" and ("ogren" in domain or "öğren" in domain))
+            ):
                 pack = candidate
                 break
     if pack and pack["slug"] not in existing_slugs:
-        created.append(
-            propose_upgrade(
-                title=pack["title"],
-                domain=domain,
-                kind="skill",
-                summary=pack["summary"],
-                rationale=f"Matched your local profile domain '{domain}'.",
-                body=pack["body"],
-                slug=pack["slug"],
-            )
-        )
+        candidates.append({
+            "slug": pack["slug"],
+            "title": pack["title"],
+            "domain": domain,
+            "kind": "skill",
+            "summary": pack["summary"],
+            "rationale": f"Matched your local profile domain '{domain}'.",
+            "body": pack["body"],
+        })
         existing_slugs.add(pack["slug"])
 
-    # 2. Beginner prompt coach template
     if level == "beginner" and "prompt-coach-cheatsheet" not in existing_slugs:
         body = (
             "# Prompt Coach Cheatsheet\n\n"
@@ -388,24 +422,21 @@ def analyze_and_propose(profile: dict[str, Any], db_file: Path) -> list[dict[str
             "- **Düzenle:** Bu klasörü incele ve hiçbir şeyi taşımadan güvenli plan göster.\n"
             "- **Öğren:** [konu] başlığını sıfırdan günlük bir örnekle anlat.\n"
         )
-        created.append(
-            propose_upgrade(
-                title="Prompt Coach Cheatsheet",
-                domain=domain,
-                kind="template",
-                summary="3 everyday prompt templates tailored for non-technical users.",
-                rationale="Your profile skill_level is set to 'beginner'.",
-                body=body,
-                slug="prompt-coach-cheatsheet",
-            )
-        )
+        candidates.append({
+            "slug": "prompt-coach-cheatsheet",
+            "title": "Prompt Coach Cheatsheet",
+            "domain": domain,
+            "kind": "template",
+            "summary": "3 everyday prompt templates tailored for non-technical users.",
+            "rationale": "Your profile skill_level is set to 'beginner'.",
+            "body": body,
+        })
         existing_slugs.add("prompt-coach-cheatsheet")
 
-    # 3. Inspect local SQLite for overdue-task bottleneck (privacy-safe: counts only)
     if db_file.is_file() and not db_file.is_symlink():
         try:
             today = dt.date.today().isoformat()
-            with sqlite3.connect(str(db_file)) as conn:
+            with sqlite3.connect(str(db_file), timeout=5.0) as conn:
                 overdue = int(
                     conn.execute(
                         "SELECT COUNT(*) FROM tasks WHERE done = 0 AND due_date != '' AND due_date < ?",
@@ -415,24 +446,43 @@ def analyze_and_propose(profile: dict[str, Any], db_file: Path) -> list[dict[str
         except sqlite3.Error:
             overdue = 0
         if overdue >= 2 and "focus-triage-rule" not in existing_slugs:
-            created.append(
-                propose_upgrade(
-                    title="Overdue Task Focus Rule",
-                    domain=domain,
-                    kind="rule",
-                    summary=f"Detected {overdue} overdue tasks; prioritize top 3 quick wins first.",
-                    rationale="Derived locally from task due-date counts (zero data leaves device).",
-                    body=(
-                        "# Overdue Task Focus Rule\n\n"
-                        "Whenever planning a day with overdue tasks:\n"
-                        "1. Pick at most 3 overdue items to finish or reschedule today.\n"
-                        "2. Defer non-urgent new tasks until the backlog clears.\n"
-                    ),
-                    slug="focus-triage-rule",
-                )
-            )
+            candidates.append({
+                "slug": "focus-triage-rule",
+                "title": "Overdue Task Focus Rule",
+                "domain": domain,
+                "kind": "rule",
+                "summary": f"Detected {overdue} overdue tasks; prioritize top 3 quick wins first.",
+                "rationale": "Derived locally from task due-date counts (zero data leaves device).",
+                "body": (
+                    "# Overdue Task Focus Rule\n\n"
+                    "Whenever planning a day with overdue tasks:\n"
+                    "1. Pick at most 3 overdue items to finish or reschedule today.\n"
+                    "2. Defer non-urgent new tasks until the backlog clears.\n"
+                ),
+            })
             existing_slugs.add("focus-triage-rule")
 
+    return candidates
+
+
+def analyze_and_propose(profile: dict[str, Any], db_file: Path) -> list[dict[str, Any]]:
+    """Run read-only analysis and idempotently stage each candidate into the inbox."""
+    candidates = preview_upgrades(profile, db_file)
+    created: list[dict[str, Any]] = []
+    for cand in candidates:
+        existed = _proposal_path(cand["slug"]).exists()
+        prop = propose_upgrade(
+            title=cand["title"],
+            domain=cand["domain"],
+            kind=cand["kind"],
+            summary=cand["summary"],
+            rationale=cand["rationale"],
+            body=cand["body"],
+            slug=cand["slug"],
+            deterministic_id=True,
+        )
+        if not existed:
+            created.append(prop)
     return created
 
 
@@ -480,49 +530,151 @@ def reject_proposal(proposal_id: str) -> dict[str, Any]:
     return proposal
 
 
+MAX_RESTORE_BYTES = 100 * 1024 * 1024  # 100 MB safety ceiling
+EXACT_RESTORE_FILES = {"profile.json", "luma.db", ".luma-snapshot.json"}
+ALLOWED_RESTORE_DIRS = ("custom-skills/", "custom-templates/", "custom-rules/")
+
+
+def _is_allowed_restore_entry(norm_name: str) -> bool:
+    if norm_name in EXACT_RESTORE_FILES:
+        return True
+    return any(norm_name.startswith(prefix) and len(norm_name) > len(prefix) for prefix in ALLOWED_RESTORE_DIRS)
+
+
+def restore_archive(zip_path: Path, *, snapshot_id: str = "") -> dict[str, Any]:
+    """Single atomic, validated restore service shared by CLI restore and rollback."""
+    if not zip_path.is_file():
+        raise ValueError(f"Backup archive not found: {zip_path}")
+
+    base = state_dir()
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        if zf.testzip():
+            raise ValueError("Backup archive failed integrity check.")
+        infos = zf.infolist()
+        if not infos:
+            raise ValueError("Refusing to restore an empty backup archive.")
+
+        total_bytes = 0
+        file_names: list[str] = []
+        for info in infos:
+            norm = info.filename.replace("\\", "/")
+            is_symlink = ((info.external_attr >> 16) & 0o170000) == 0o120000
+            if is_symlink or norm.startswith("/") or ".." in Path(norm).parts:
+                raise ValueError(f"Unsafe archive entry blocked: {info.filename}")
+            if info.is_dir():
+                continue
+            if not _is_allowed_restore_entry(norm):
+                raise ValueError(f"Unexpected archive entry blocked: {info.filename}")
+            total_bytes += int(info.file_size)
+            if total_bytes > MAX_RESTORE_BYTES:
+                raise ValueError("Backup archive exceeds maximum safe uncompressed size.")
+            file_names.append(norm)
+
+        if not file_names:
+            raise ValueError("Refusing to restore an archive with no valid files.")
+        has_manifest = ".luma-snapshot.json" in file_names
+        data_files = [f for f in file_names if f != ".luma-snapshot.json"]
+        if not data_files and not has_manifest:
+            raise ValueError("Refusing to restore an empty backup archive.")
+
+        with tempfile.TemporaryDirectory(dir=str(evolve_dir())) as staging_root:
+            stage = Path(staging_root) / "stage"
+            rollback = Path(staging_root) / "rollback"
+            stage.mkdir(parents=True, exist_ok=True)
+            rollback.mkdir(parents=True, exist_ok=True)
+
+            # Extract & validate everything in staging BEFORE touching live files
+            for info in infos:
+                if info.is_dir():
+                    continue
+                norm = info.filename.replace("\\", "/")
+                target = (stage / norm).resolve()
+                stage_resolved = stage.resolve()
+                if stage_resolved not in target.parents:
+                    raise ValueError(f"Archive path escape blocked: {info.filename}")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with zf.open(info, "r") as src, target.open("wb") as dst:
+                    shutil.copyfileobj(src, dst)
+
+            staged_manifest = stage / ".luma-snapshot.json"
+            if staged_manifest.is_file():
+                try:
+                    m_obj = json.loads(staged_manifest.read_text(encoding="utf-8"))
+                    if not isinstance(m_obj, dict) or m_obj.get("format") != "luma-snapshot-v1":
+                        raise ValueError("Invalid snapshot manifest format.")
+                except (OSError, ValueError) as exc:
+                    raise ValueError(f"Invalid snapshot manifest: {exc}") from exc
+                staged_manifest.unlink()
+
+            staged_db = stage / "luma.db"
+            if staged_db.is_file():
+                try:
+                    with sqlite3.connect(str(staged_db)) as check_conn:
+                        check = check_conn.execute("PRAGMA integrity_check").fetchone()
+                        if not check or check[0] != "ok":
+                            raise ValueError("Staged SQLite database failed integrity_check.")
+                except sqlite3.Error as exc:
+                    raise ValueError(f"Staged SQLite database is invalid: {exc}") from exc
+
+            staged_prof = stage / "profile.json"
+            if staged_prof.is_file():
+                try:
+                    parsed = json.loads(staged_prof.read_text(encoding="utf-8"))
+                    if not isinstance(parsed, dict):
+                        raise ValueError("profile.json must be a JSON object.")
+                except (OSError, ValueError) as exc:
+                    raise ValueError(f"Staged profile.json is invalid: {exc}") from exc
+
+            # Save live rollback copy before swapping
+            live_items = ("profile.json", "luma.db", "custom-skills", "custom-templates", "custom-rules")
+            for name in live_items:
+                src = base / name
+                if src.is_dir() and not src.is_symlink():
+                    shutil.copytree(src, rollback / name)
+                elif src.is_file() and not src.is_symlink():
+                    shutil.copy2(src, rollback / name)
+
+            try:
+                for folder_name in ("custom-skills", "custom-templates", "custom-rules"):
+                    folder = base / folder_name
+                    if folder.is_dir() and not folder.is_symlink():
+                        shutil.rmtree(folder)
+                if "profile.json" not in file_names and (base / "profile.json").exists():
+                    (base / "profile.json").unlink()
+                for extracted in stage.rglob("*"):
+                    if not extracted.is_file():
+                        continue
+                    rel = extracted.relative_to(stage)
+                    dest = base / rel
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    os.replace(extracted, dest)
+            except Exception:
+                # Revert live state if swap fails mid-way
+                for name in live_items:
+                    dst = base / name
+                    rb_src = rollback / name
+                    if dst.is_dir() and not dst.is_symlink():
+                        shutil.rmtree(dst)
+                    elif dst.is_file() and not dst.is_symlink():
+                        dst.unlink()
+                    if rb_src.is_dir():
+                        shutil.copytree(rb_src, dst)
+                    elif rb_src.is_file():
+                        shutil.copy2(rb_src, dst)
+                raise
+
+    unlinked = unlink_orphaned_custom_skills()
+    return {
+        "snapshot_id": snapshot_id or zip_path.stem,
+        "restored_entries": len(file_names),
+        "unlinked_skills": unlinked,
+        "restored_at": now_iso(),
+    }
+
+
 def rollback_snapshot(snapshot_id: str) -> dict[str, Any]:
     safe_id = validate_id(snapshot_id)
     snap_zip = snapshots_dir() / f"{safe_id}.zip"
     if not snap_zip.is_file():
         raise ValueError(f"Snapshot not found: {snapshot_id}")
-
-    base = state_dir()
-    allowed_prefixes = ("profile.json", "luma.db", "custom-skills/", "custom-templates/", "custom-rules/")
-
-    with zipfile.ZipFile(snap_zip, "r") as zf:
-        names = zf.namelist()
-        for name in names:
-            norm = name.replace("\\", "/")
-            if norm.startswith("/") or ".." in Path(norm).parts:
-                raise ValueError(f"Unsafe archive entry blocked: {name}")
-            if not any(norm == p or norm.startswith(p) for p in allowed_prefixes):
-                raise ValueError(f"Unexpected archive entry blocked: {name}")
-
-        # Clean custom folders so files created after snapshot are removed
-        for folder_name in ("custom-skills", "custom-templates", "custom-rules"):
-            folder = base / folder_name
-            if folder.is_dir() and not folder.is_symlink():
-                shutil.rmtree(folder)
-
-        # If profile.json was not in snapshot, remove any post-snapshot profile
-        if "profile.json" not in names and (base / "profile.json").exists():
-            (base / "profile.json").unlink()
-
-        with tempfile.TemporaryDirectory(dir=str(evolve_dir())) as tmp_dir:
-            tmp = Path(tmp_dir)
-            zf.extractall(tmp)
-            for extracted in tmp.rglob("*"):
-                if not extracted.is_file():
-                    continue
-                rel = extracted.relative_to(tmp)
-                dest = base / rel
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                os.replace(extracted, dest)
-
-    unlinked = unlink_orphaned_custom_skills()
-    return {
-        "snapshot_id": safe_id,
-        "restored_entries": len(names),
-        "unlinked_skills": unlinked,
-        "restored_at": now_iso(),
-    }
+    return restore_archive(snap_zip, snapshot_id=safe_id)

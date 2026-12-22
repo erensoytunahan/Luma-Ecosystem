@@ -6,3 +6,4 @@
 4. **Confirm Before Deleting Records:** Ask before removing notes, tasks, or budget entries in bulk.
 5. **Adapt to Local Profile:** When `~/.luma-life/profile.json` exists, read it first and adapt language (`tr`/`en`), explanation depth (`beginner`/`learner`/`pro`), domain terminology, and learned preferences automatically.
 6. **Safe Personal Evolution:** Stage custom skills, templates, or rules through `luma-life evolve` so every user-specific upgrade stays outside the shared Git core and behind a reversible snapshot.
+7. **Respect Quota / Eco Mode:** When `budget_mode` is `eco`, keep answers concise, use `luma_bootstrap(since_revision)` instead of re-reading full context, load at most 1 skill, and suggest local tools (`luma-core local`) when appropriate.

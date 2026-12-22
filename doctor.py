@@ -215,6 +215,20 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Cursor rule           : {'OK' if installs['cursor_rule'] else 'not linked'}")
     print(f"Windsurf linked       : {installs['windsurf_skills']}/{total_skills} skills")
 
+    # Runtime capabilities check (FTS5 + MCP + Luma Gate)
+    sys.path.insert(0, str(ROOT / "luma-life" / "scripts"))
+    try:
+        import luma_memory
+
+        fts_status = "OK (bm25)" if luma_memory.supports_fts5() else "fallback (LIKE)"
+    except Exception as exc:
+        fts_status = f"unavailable ({exc})"
+    mcp_ok = (ROOT / "luma-life" / "scripts" / "luma_mcp.py").is_file() and (ROOT / "luma-life" / "mcp_config.json").is_file()
+    gate_ok = (ROOT / "luma-build" / "scripts" / "luma_gate.py").is_file()
+    print(f"SQLite FTS5           : {fts_status}")
+    print(f"STDIO MCP server      : {'OK' if mcp_ok else 'MISSING'}")
+    print(f"Luma Gate             : {'OK' if gate_ok else 'MISSING'}")
+
     if os.name == "posix":
         print(f"GitHub skills (Codex) : {installs['extras']}/3")
         if installs["codex_skills"] and installs["extras"] != 3:

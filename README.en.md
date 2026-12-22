@@ -8,14 +8,14 @@ Works natively across **Antigravity**, **Codex**, **Claude Code**, **Cursor**, a
 
 ---
 
-## Modules (28 Skills · 7 Agents)
+## Modules (30 Skills · 7 Agents · Zero-Dep MCP & FTS5)
 
 | Module | Role | Scope |
 | :--- | :--- | :--- |
 | **`luma-web`** | Multi-source web research, product & travel comparison, digest summarization, and fact-checking | 5 skills, 1 agent (`luma-web/`) |
 | **`luma-desk`** | File & folder analysis (`luma_files.py`), PDF/Excel help, troubleshooting, automation, and writing | 6 skills, 2 agents (`luma-desk/`) |
-| **`luma-build`** | Lightweight 1-page PRD planning, clean coding, QA testing, visual checks, and project memory | 11 skills, 3 agents (`luma-build/`) |
-| **`luma-life`** | Adaptive user profile (`init`/`profile`), safe R&D inbox (`evolve`), tasks/notes/budget, backup/restore, and local HTML dashboard | 6 skills, 1 agent (`luma-life/`) |
+| **`luma-build`** | Lightweight 1-page PRD planning, clean coding, QA testing, visual checks, project memory, and deterministic **Luma Gate** | 12 skills, 3 agents (`luma-build/`) |
+| **`luma-life`** | Zero-dep **STDIO MCP server**, Turkish-safe **SQLite FTS5 memory**, adaptive profile (`eco` quota mode), safe R&D inbox, live `127.0.0.1` web app, tasks/notes/budget | 7 skills, 1 agent (`luma-life/`) |
 
 ---
 
@@ -75,6 +75,22 @@ python3 doctor.py --heal
   luma-life evolve inbox
   luma-life evolve apply <proposal-id>
   luma-life evolve rollback <snapshot-id>
+  ```
+- **Zero-Dependency STDIO MCP Server (`luma-mcp`):** Connect Claude Code, Cursor, Codex, Windsurf, or Antigravity natively to Luma's local FTS5 memory, bootstrap snapshot, tasks, notes, profile, and static Luma Gate scanner. Print ready-to-use config with:
+  ```bash
+  luma-life mcp-config
+  ```
+- **SQLite FTS5 Memory & Single-Call Bootstrap:**
+  ```bash
+  luma-life memory add "Shader fix" "Watch /var vs /private/var symlinks" --kind anti_loop --project Atlas
+  luma-life memory search "symlink" --project Atlas
+  luma-life bootstrap --project Atlas
+  ```
+- **Deterministic Luma Gate (`luma-gate`):** 100% static secret (redacted), safety, symlink-escape, and AI-slop scanner + CLI-only content-tree-bound verification receipts (`git write-tree`):
+  ```bash
+  luma-gate detect .
+  luma-gate scan .
+  luma-gate verify . --test-cmd python3 -m unittest
   ```
 - **Cross-Platform Backup & Restore:**
   ```bash
