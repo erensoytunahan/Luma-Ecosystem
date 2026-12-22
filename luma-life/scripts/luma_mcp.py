@@ -28,10 +28,11 @@ for _p in (str(_SCRIPT_DIR), str(_BUILD_SCRIPTS)):
 import luma_evolve  # noqa: E402
 import luma_gate  # noqa: E402
 import luma_memory  # noqa: E402
+import luma_plans  # noqa: E402
 import luma_profile  # noqa: E402
 
 PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "luma-mcp", "version": "3.0.0"}
+SERVER_INFO = {"name": "luma-mcp", "version": "3.1.0"}
 
 TOOLS: list[dict[str, Any]] = [
     {
@@ -149,6 +150,32 @@ TOOLS: list[dict[str, Any]] = [
                 "staged": {"type": "boolean"},
             },
             "required": ["path"],
+        },
+    },
+    {
+        "name": "luma_plan_manage",
+        "description": "Create and manage profile-adapted personal plans (PRD, GDD, research_plan, story_brief, goal_plan, roadmap, or custom kind), custom sections, and milestones.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": ["create", "list", "show", "add_section", "add_milestone", "set_milestone_status", "milestone_to_task", "export_md"],
+                },
+                "id": {"type": "integer", "description": "Plan ID or milestone ID depending on action."},
+                "title": {"type": "string"},
+                "project": {"type": "string"},
+                "kind": {"type": "string"},
+                "summary": {"type": "string"},
+                "heading": {"type": "string"},
+                "content": {"type": "string"},
+                "code": {"type": "string"},
+                "deliverable": {"type": "string"},
+                "due_date": {"type": "string"},
+                "status": {"type": "string"},
+                "with_defaults": {"type": "boolean"},
+            },
+            "required": ["action"],
         },
     },
 ]
@@ -335,6 +362,43 @@ def _call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         if name == "luma_gate_scan":
             res = luma_gate.scan_repo(Path(str(args["path"])), staged_only=bool(args.get("staged", False)))
             return _ok_tool(res)
+
+        if name == "luma_plan_manage":
+            action = str(args.get("action", "")).lower()
+            if action == "create":
+                return _ok_tool(
+                    luma_plans.create_plan(
+                        title=str(args["title"]),
+                        project=str(args.get("project", "")),
+                        kind=str(args.get("kind", "")),
+                        summary=str(args.get("summary", "")),
+                        profile=luma_profile.load_profile(),
+                        with_defaults=bool(args.get("with_defaults", True)),
+                    )
+                )
+            if action == "list":
+                return _ok_tool({"plans": luma_plans.list_plans(project=str(args.get("project", "")), status=str(args.get("status", "")))})
+            if action == "show":
+                return _ok_tool(luma_plans.get_plan(int(args["id"])))
+            if action == "add_section":
+                return _ok_tool(luma_plans.set_custom_section(int(args["id"]), str(args["heading"]), str(args.get("content", ""))))
+            if action == "add_milestone":
+                return _ok_tool(
+                    luma_plans.add_milestone(
+                        int(args["id"]),
+                        str(args["title"]),
+                        code=str(args.get("code", "")),
+                        deliverable=str(args.get("deliverable", "")),
+                        due_date=str(args.get("due_date", "")),
+                    )
+                )
+            if action == "set_milestone_status":
+                return _ok_tool(luma_plans.set_milestone_status(int(args["id"]), str(args["status"])))
+            if action == "milestone_to_task":
+                return _ok_tool(luma_plans.milestone_to_task(int(args["id"])))
+            if action == "export_md":
+                return _ok_tool({"markdown": luma_plans.render_plan_markdown(int(args["id"]))})
+            return _err_tool(f"Unknown plan action: {action}")
 
         return _err_tool(f"Unknown tool: {name}")
     except (KeyError, ValueError, TypeError) as exc:

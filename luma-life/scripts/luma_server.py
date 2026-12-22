@@ -23,6 +23,7 @@ import luma_evolve  # noqa: E402
 import luma_gate  # noqa: E402
 import luma_life  # noqa: E402
 import luma_memory  # noqa: E402
+import luma_plans  # noqa: E402
 import luma_profile  # noqa: E402
 
 CSP_HEADER = (
@@ -116,6 +117,7 @@ def collect_state(project: str = "") -> dict[str, Any]:
         "overdue_count": overdue,
         "notes": notes,
         "memories": mem_res["results"],
+        "plans": luma_plans.list_plans(project=proj, limit=10),
         "insights": luma_memory.compute_weekly_insights(proj),
         "latest_gate": luma_memory.latest_gate_receipt(proj),
         "expenses": expenses,
@@ -255,6 +257,26 @@ def render_app_html(csrf_token: str) -> str:
           <button class="btn" type="submit">Store</button>
         </form>
         <ul class="list" id="mem-list"></ul>
+      </section>
+
+      <section class="card">
+        <h2 id="h-plans">Plans, PRDs &amp; Milestones</h2>
+        <form class="row" id="f-plan">
+          <input class="grow" id="plan-title" placeholder="Plan / PRD title..." required>
+          <select id="plan-kind">
+            <option value="">auto (from profile)</option>
+            <option value="prd">prd</option>
+            <option value="gdd">gdd</option>
+            <option value="research_plan">research_plan</option>
+            <option value="story_brief">story_brief</option>
+            <option value="goal_plan">goal_plan</option>
+            <option value="roadmap">roadmap</option>
+            <option value="checklist">checklist</option>
+          </select>
+          <input id="plan-custom-kind" placeholder="or custom kind" style="width:120px">
+          <button class="btn" type="submit">Create</button>
+        </form>
+        <ul class="list" id="plans-list"></ul>
       </section>
 
       <section class="card">
@@ -430,6 +452,26 @@ function render() {{
     )
   ) : [mk('li', {{ className: 'empty' }}, en ? 'No memories yet.' : 'Henüz hafıza kaydı yok.')]));
 
+  const plansList = document.getElementById('plans-list');
+  const nextStatus = (st) => st === 'pending' ? 'in_progress' : (st === 'in_progress' ? 'done' : 'pending');
+  plansList.replaceChildren(...((STATE.plans || []).length ? STATE.plans.map(pl =>
+    mk('li', {{ className: 'item', style: 'flex-direction:column;align-items:stretch' }},
+      mk('div', {{ style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }},
+        mk('span', {{ className: 'badge b-normal' }}, pl.kind),
+        mk('strong', {{ className: 'title' }}, pl.title),
+        mk('span', {{ className: 'sub' }}, `${{pl.progress.done}}/${{pl.progress.total}}`),
+      ),
+      ...(pl.milestones || []).map(m =>
+        mk('div', {{ style: 'display:flex;gap:6px;align-items:center;padding-left:8px;flex-wrap:wrap' }},
+          mk('span', {{ className: 'badge b-' + (m.status === 'done' ? 'ok' : (m.status === 'in_progress' ? 'normal' : 'low')) }}, m.status),
+          mk('span', {{ className: 'title sub' }}, `${{m.code}} ${{m.title}}`),
+          mk('button', {{ className: 'btn ghost sm', dataset: {{ msId: m.id, msNext: nextStatus(m.status) }} }}, '→ ' + nextStatus(m.status)),
+          mk('button', {{ className: 'btn ok sm', dataset: {{ msTask: m.id }} }}, '→ Task'),
+        )
+      ),
+    )
+  ) : [mk('li', {{ className: 'empty' }}, en ? 'No plans yet. Create one adapted to your profile.' : 'Henüz plan yok. Profiline uyarlanmış bir plan oluştur.')]));
+
   const notesList = document.getElementById('notes-list');
   notesList.replaceChildren(...(STATE.notes.length ? STATE.notes.map(n =>
     mk('li', {{ className: 'item' }},
@@ -508,6 +550,8 @@ document.addEventListener('click', async (ev) => {{
     else if (t.dataset.rmTask) {{ await api('/api/tasks/remove', {{ id: Number(t.dataset.rmTask) }}); await refresh(); }}
     else if (t.dataset.rmNote) {{ await api('/api/notes/remove', {{ id: Number(t.dataset.rmNote) }}); await refresh(); }}
     else if (t.dataset.archMem) {{ await api('/api/memories/archive', {{ id: Number(t.dataset.archMem) }}); await refresh(); }}
+    else if (t.dataset.msId) {{ await api('/api/plans/milestone/status', {{ milestone_id: Number(t.dataset.msId), status: t.dataset.msNext }}); await refresh(); }}
+    else if (t.dataset.msTask) {{ await api('/api/plans/milestone/to-task', {{ milestone_id: Number(t.dataset.msTask) }}); showToast('Milestone added to tasks.'); await refresh(); }}
     else if (t.dataset.apply) {{ await api('/api/evolve/apply', {{ id: t.dataset.apply }}); showToast('Applied + snapshot saved.'); await refresh(); }}
     else if (t.dataset.reject) {{ await api('/api/evolve/reject', {{ id: t.dataset.reject }}); await refresh(); }}
     else if (t.dataset.rollback) {{ await api('/api/evolve/rollback', {{ snapshot_id: t.dataset.rollback }}); showToast('Rolled back.'); await refresh(); }}
@@ -536,6 +580,19 @@ document.getElementById('f-memory').onsubmit = async (e) => {{
       project: ACTIVE_PROJECT,
     }});
     e.target.reset(); await refresh();
+  }} catch (err) {{ showToast(err.message); }}
+}};
+document.getElementById('f-plan').onsubmit = async (e) => {{
+  e.preventDefault();
+  try {{
+    const customKind = document.getElementById('plan-custom-kind').value.trim();
+    const kind = customKind || document.getElementById('plan-kind').value;
+    await api('/api/plans/create', {{
+      title: document.getElementById('plan-title').value,
+      kind,
+      project: ACTIVE_PROJECT,
+    }});
+    e.target.reset(); showToast('Adaptive plan created.'); await refresh();
   }} catch (err) {{ showToast(err.message); }}
 }};
 document.getElementById('f-note').onsubmit = async (e) => {{
@@ -781,6 +838,48 @@ def create_server(port: int = 0) -> tuple[ThreadingHTTPServer, str, str]:
 
                 if path == "/api/memories/archive":
                     res = luma_memory.archive_memory(int(body["id"]))
+                    self._send_json(res)
+                    return
+
+                if path == "/api/plans/create":
+                    plan = luma_plans.create_plan(
+                        title=str(body.get("title", "")),
+                        project=str(body.get("project", "")),
+                        kind=str(body.get("kind", "")),
+                        summary=str(body.get("summary", "")),
+                        profile=luma_profile.load_profile(),
+                        with_defaults=bool(body.get("with_defaults", True)),
+                    )
+                    self._send_json({"ok": True, "plan": plan})
+                    return
+
+                if path == "/api/plans/section":
+                    plan = luma_plans.set_custom_section(
+                        int(body["plan_id"]),
+                        str(body.get("heading", "")),
+                        str(body.get("content", "")),
+                    )
+                    self._send_json({"ok": True, "plan": plan})
+                    return
+
+                if path == "/api/plans/milestone/add":
+                    ms = luma_plans.add_milestone(
+                        int(body["plan_id"]),
+                        str(body.get("title", "")),
+                        code=str(body.get("code", "")),
+                        deliverable=str(body.get("deliverable", "")),
+                        due_date=str(body.get("due_date", "")),
+                    )
+                    self._send_json({"ok": True, "milestone": ms})
+                    return
+
+                if path == "/api/plans/milestone/status":
+                    ms = luma_plans.set_milestone_status(int(body["milestone_id"]), str(body["status"]))
+                    self._send_json({"ok": True, "milestone": ms})
+                    return
+
+                if path == "/api/plans/milestone/to-task":
+                    res = luma_plans.milestone_to_task(int(body["milestone_id"]))
                     self._send_json(res)
                     return
 

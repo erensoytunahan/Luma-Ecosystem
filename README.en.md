@@ -63,6 +63,12 @@ python3 doctor.py --heal
   ```bash
   luma-life app
   ```
+- **Adaptive Plans, PRDs & Milestones (`luma-life plan`):** Auto-adapts plan format to your profile (`prd`, `gdd`, `research_plan`, `story_brief`, `roadmap`, `goal_plan`, or any custom kind), supports custom sections, milestones, task promotion, and Markdown export:
+  ```bash
+  luma-life plan create "My Project" --project Atlas
+  luma-life plan section 1 --heading "Budget" --content "Keep under $20/mo"
+  luma-life plan export 1 --output docs/PLAN.md
+  ```
 - **Adaptive Profile (`luma-life init` / `profile`):** Tailors language (`tr`/`en`), skill level (`beginner`/`learner`/`pro`), domain/profession, tone, and learned preferences in `~/.luma-life/profile.json`.
   ```bash
   luma-life init

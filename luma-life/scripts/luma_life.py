@@ -24,6 +24,7 @@ if _SCRIPT_DIR not in sys.path:
 
 import luma_evolve  # noqa: E402
 import luma_memory  # noqa: E402
+import luma_plans  # noqa: E402
 import luma_profile  # noqa: E402
 
 ORIGIN_TEXT = (
@@ -916,6 +917,67 @@ def cmd_mcp_config(_args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_plan(args: argparse.Namespace) -> int:
+    action = args.plan_action
+    if action == "create":
+        plan = luma_plans.create_plan(
+            title=args.title,
+            project=args.project or "",
+            kind=args.kind or "",
+            summary=args.summary or "",
+            with_defaults=not args.blank,
+        )
+        print(f"[OK] Created {plan['kind']} plan #{plan['id']}: {plan['title']} (project={plan['project']})")
+        for m in plan["milestones"]:
+            print(f"     - {m['code']} {m['title']}")
+        return 0
+    if action == "list":
+        plans = luma_plans.list_plans(project=args.project or "", status=args.status or "")
+        if not plans:
+            print("No plans found.")
+            return 0
+        for p in plans:
+            prog = p["progress"]
+            print(f"#{p['id']} [{p['kind']}] ({prog['done']}/{prog['total']}) {p['title']} — project={p['project']}")
+        return 0
+    if action == "show":
+        print(luma_plans.render_plan_markdown(args.id), end="")
+        return 0
+    if action == "section":
+        plan = luma_plans.set_custom_section(args.id, args.heading, args.content)
+        print(f"[OK] Updated section '{args.heading}' on plan #{plan['id']}")
+        return 0
+    if action == "milestone-add":
+        m = luma_plans.add_milestone(
+            args.plan_id,
+            args.title,
+            code=args.code or "",
+            deliverable=args.deliverable or "",
+            due_date=args.due or "",
+        )
+        print(f"[OK] Added milestone #{m['id']} ({m['code']}): {m['title']}")
+        return 0
+    if action == "milestone-status":
+        m = luma_plans.set_milestone_status(args.milestone_id, args.status)
+        print(f"[OK] Milestone #{m['id']} ({m['code']}) -> {m['status']}")
+        return 0
+    if action == "milestone-to-task":
+        res = luma_plans.milestone_to_task(args.milestone_id)
+        print(f"[OK] Created task #{res['task_id']}: {res['title']}")
+        return 0
+    if action == "export":
+        md = luma_plans.render_plan_markdown(args.id)
+        if args.output:
+            out = Path(args.output).expanduser()
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(md, encoding="utf-8")
+            print(f"[OK] Exported plan #{args.id} -> {out}")
+        else:
+            print(md, end="")
+        return 0
+    raise ValueError(f"Unknown plan action: {action}")
+
+
 def cmd_restore(args: argparse.Namespace) -> int:
     target = args.target.strip()
     zip_path = Path(target).expanduser()
@@ -1208,6 +1270,39 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_mcp = sub.add_parser("mcp-config", help="Print MCP server config JSON for AI clients")
     p_mcp.set_defaults(func=cmd_mcp_config)
+
+    p_plan = sub.add_parser("plan", help="Adaptive personal PRDs, GDDs, roadmaps, and milestones")
+    pl_sub = p_plan.add_subparsers(dest="plan_action", required=True)
+    pl_c = pl_sub.add_parser("create", help="Create a profile-adapted plan")
+    pl_c.add_argument("title")
+    pl_c.add_argument("--project", default="")
+    pl_c.add_argument("--kind", default="", help="Auto-picked from profile if omitted (prd, gdd, research_plan, story_brief, goal_plan, roadmap, or custom)")
+    pl_c.add_argument("--summary", default="")
+    pl_c.add_argument("--blank", action="store_true", help="Create without starter milestones")
+    pl_l = pl_sub.add_parser("list", help="List plans")
+    pl_l.add_argument("--project", default="")
+    pl_l.add_argument("--status", default="")
+    pl_sh = pl_sub.add_parser("show", help="Show a plan in Markdown")
+    pl_sh.add_argument("id", type=int)
+    pl_sec = pl_sub.add_parser("section", help="Add or update a custom section on a plan")
+    pl_sec.add_argument("id", type=int)
+    pl_sec.add_argument("--heading", required=True)
+    pl_sec.add_argument("--content", required=True)
+    pl_ma = pl_sub.add_parser("milestone-add", help="Add a milestone to a plan")
+    pl_ma.add_argument("plan_id", type=int)
+    pl_ma.add_argument("title")
+    pl_ma.add_argument("--code", default="")
+    pl_ma.add_argument("--deliverable", default="")
+    pl_ma.add_argument("--due", default="")
+    pl_ms = pl_sub.add_parser("milestone-status", help="Update milestone status")
+    pl_ms.add_argument("milestone_id", type=int)
+    pl_ms.add_argument("status", choices=luma_plans.VALID_MILESTONE_STATUSES)
+    pl_mt = pl_sub.add_parser("milestone-to-task", help="Promote a milestone to a task")
+    pl_mt.add_argument("milestone_id", type=int)
+    pl_ex = pl_sub.add_parser("export", help="Export a plan as Markdown")
+    pl_ex.add_argument("id", type=int)
+    pl_ex.add_argument("--output", default="")
+    p_plan.set_defaults(func=cmd_plan)
 
     p_dash = sub.add_parser("dashboard", help="Yerel HTML kişisel özet panosunu oluştur ve tarayıcıda aç")
     p_dash.add_argument("--month", help="Bütçe ayı (YYYY-MM)")

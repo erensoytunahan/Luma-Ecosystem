@@ -19,6 +19,13 @@ Create `docs/PLAN.md` (or use `templates/proje-plani-prd.md`) with only these es
 
 ## Rule
 - Keep it under 1 page. Never block a quick bug fix or tiny script with planning paperwork.
+- **Profile-Adapted Persistent Plans:** Read `~/.luma-life/profile.json` first and prefer creating persistent, domain-adapted plans (`prd`, `gdd`, `research_plan`, `story_brief`, `goal_plan`, `roadmap`, or any custom kind) with milestones and custom sections via MCP `luma_plan_manage` or CLI:
+  ```bash
+  luma-life plan create "My Project" --project MyProj
+  luma-life plan section 1 --heading "Budget Constraints" --content "Keep costs under $20/mo"
+  luma-life plan milestone-add 1 "Ship MVP" --due 2026-12-30
+  luma-life plan export 1 --output docs/PLAN.md
+  ```
 
 Mevcut projede önce README, testler, ilgili kaynaklar ve yerel değişikliklerden mevcut durumu çıkar. Mevcut planı güncelle veya planı yanıtta ver. Yeni bir belgeyi yalnızca gerekli olduğunda oluştur. Çok bileşenli işlerde bağımlılıkları, veri geçişini, başarısızlık durumunu ve geri alma yolunu her aşamanın kabul ölçütüyle eşleştir.
 

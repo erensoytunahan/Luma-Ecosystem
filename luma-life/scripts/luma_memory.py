@@ -16,7 +16,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 DEFAULT_CURRENCY = "TRY"
 DEFAULT_MONTHLY_CAP = 0.0
 VALID_KINDS = ("fact", "decision", "preference", "lesson", "project_context", "anti_loop")
@@ -238,6 +238,54 @@ def _apply_migrations(conn: sqlite3.Connection) -> None:
                     """
                 )
             conn.execute("PRAGMA user_version = 2")
+            current_version = 2
+
+        if current_version < 3:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS plans (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    project TEXT NOT NULL DEFAULT '',
+                    kind TEXT NOT NULL DEFAULT 'prd',
+                    title TEXT NOT NULL,
+                    domain TEXT NOT NULL DEFAULT 'general',
+                    skill_level TEXT NOT NULL DEFAULT 'beginner',
+                    language TEXT NOT NULL DEFAULT 'tr',
+                    summary TEXT NOT NULL DEFAULT '',
+                    scope_in TEXT NOT NULL DEFAULT '',
+                    scope_out TEXT NOT NULL DEFAULT '',
+                    acceptance_criteria TEXT NOT NULL DEFAULT '',
+                    custom_sections_json TEXT NOT NULL DEFAULT '{}',
+                    status TEXT NOT NULL DEFAULT 'active',
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_plans_project_status ON plans (project, status, updated_at DESC)"
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS milestones (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    plan_id INTEGER NOT NULL,
+                    project TEXT NOT NULL DEFAULT '',
+                    code TEXT NOT NULL DEFAULT 'M1',
+                    title TEXT NOT NULL,
+                    deliverable TEXT NOT NULL DEFAULT '',
+                    due_date TEXT NOT NULL DEFAULT '',
+                    status TEXT NOT NULL DEFAULT 'pending',
+                    position INTEGER NOT NULL DEFAULT 1,
+                    created_at TEXT NOT NULL,
+                    completed_at TEXT NOT NULL DEFAULT ''
+                )
+                """
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_milestones_plan_pos ON milestones (plan_id, position, id)"
+            )
+            conn.execute("PRAGMA user_version = 3")
         conn.execute("COMMIT")
     except Exception:
         conn.execute("ROLLBACK")
@@ -674,7 +722,7 @@ def list_projects() -> list[str]:
     conn = get_conn()
     try:
         names: set[str] = set()
-        for table in ("tasks", "notes", "memories"):
+        for table in ("tasks", "notes", "memories", "plans"):
             for r in conn.execute(f"SELECT DISTINCT project FROM {table} WHERE project != ''").fetchall():
                 names.add(str(r["project"]))
         return sorted(names)
@@ -766,6 +814,7 @@ def bootstrap_context(
     task_limit = 5 if is_eco else 10
     mem_limit = 4 if is_eco else 8
     loop_limit = 3 if is_eco else 5
+    plan_limit = 3 if is_eco else 5
     conn = get_conn()
     try:
         rev = get_revision(conn)
@@ -861,6 +910,41 @@ def bootstrap_context(
     finally:
         conn.close()
 
+    active_plans: list[dict[str, Any]] = []
+    try:
+        c2 = get_conn()
+        try:
+            if proj:
+                p_rows = c2.execute(
+                    "SELECT id, project, kind, title, status FROM plans WHERE status IN ('draft','active') AND project = ? ORDER BY updated_at DESC, id DESC LIMIT ?",
+                    (proj, plan_limit),
+                ).fetchall()
+            else:
+                p_rows = c2.execute(
+                    "SELECT id, project, kind, title, status FROM plans WHERE status IN ('draft','active') ORDER BY updated_at DESC, id DESC LIMIT ?",
+                    (plan_limit,),
+                ).fetchall()
+            for pr in p_rows:
+                ms = c2.execute(
+                    "SELECT code, title, status FROM milestones WHERE plan_id = ? ORDER BY position ASC, id ASC",
+                    (int(pr["id"]),),
+                ).fetchall()
+                done_ms = sum(1 for m in ms if m["status"] == "done")
+                next_ms = next(({"code": str(m["code"]), "title": str(m["title"])} for m in ms if m["status"] != "done"), None)
+                active_plans.append({
+                    "id": int(pr["id"]),
+                    "project": str(pr["project"]),
+                    "kind": str(pr["kind"]),
+                    "title": str(pr["title"]),
+                    "status": str(pr["status"]),
+                    "milestone_progress": f"{done_ms}/{len(ms)}",
+                    "next_milestone": next_ms,
+                })
+        finally:
+            c2.close()
+    except sqlite3.Error:
+        active_plans = []
+
     return {
         "revision": rev,
         "unchanged": False,
@@ -872,6 +956,7 @@ def bootstrap_context(
         "overdue_count": overdue_count,
         "recent_memories": recent_mems,
         "anti_loop_fixes": anti_loops,
+        "active_plans": active_plans,
         "latest_gate_receipt": latest_gate_receipt(proj),
         "pending_upgrades_count": int(pending_upgrades_count),
     }

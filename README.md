@@ -79,6 +79,12 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall
   ```bash
   luma-life app
   ```
+- **Kişiye Özel Plan, PRD & Milestone (`luma-life plan`):** Profilindeki alan ve seviyeye göre otomatik `prd`, `gdd`, `research_plan`, `story_brief`, `roadmap`, `goal_plan` veya istediğin özel türde plan oluşturur; özel başlık, milestone ve göreve dönüştürme destekler.
+  ```bash
+  luma-life plan create "Yeni Proje" --project Atlas
+  luma-life plan section 1 --heading "Özel Kısıt" --content "Sade tut"
+  luma-life plan export 1 --output docs/PLAN.md
+  ```
 - **Adaptif Profil (`luma-life init` / `profile`):** Dil (`tr`/`en`), deneyim seviyesi (`beginner`/`learner`/`pro`), meslek/alan ve üslup tercihinizi yerel `~/.luma-life/profile.json` dosyasında tutar.
   ```bash
   luma-life init
