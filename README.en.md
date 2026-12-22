@@ -63,8 +63,9 @@ python3 doctor.py --heal
   ```bash
   luma-life app
   ```
-- **One-Click Session Pulse (`luma-life pulse close`):** Aggregates today's completed tasks, active plan/milestone progress, recent decisions/lessons, and latest `luma-gate` receipt into a structured Handoff Note mirrored to your Obsidian vault and syncs plans.
+- **One-Click Session Pulse (`luma-life pulse open` / `close`):** `open` outputs a compact, quota-saving `eco_prompt` combining your latest handoff, top 3 open tasks, next milestone, and `anti_loop` warnings; `close` aggregates today's progress into a Handoff Note mirrored to the Obsidian vault and syncs plans. The web app also includes a 1-step **First-Run Onboarding Wizard**, unified **Vault search**, and smart `[[WikiLink]]` suggestions.
   ```bash
+  luma-life pulse open --project Atlas
   luma-life pulse close --project Atlas
   ```
 - **Session Handoff Notes (`luma-life handoff`) & Obsidian-Compatible Vault (`luma-life vault`):** Save structured handoffs (`done`/`next`/`blockers`) so you can close long chats to save quota and resume cleanly via `luma_bootstrap`. Open `~/.luma-life/vault/` directly in **Obsidian** for YAML frontmatter, `[[WikiLinks]]`, `#tags`, automatic backlinks, and the built-in clickable SVG knowledge graph.

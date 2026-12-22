@@ -33,7 +33,7 @@ import luma_profile  # noqa: E402
 import luma_vault  # noqa: E402
 
 PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "luma-mcp", "version": "3.3.0"}
+SERVER_INFO = {"name": "luma-mcp", "version": "3.4.0"}
 
 TOOLS: list[dict[str, Any]] = [
     {
@@ -227,6 +227,16 @@ TOOLS: list[dict[str, Any]] = [
                 "blockers": {"type": "string"},
                 "next_steps": {"type": "string"},
                 "sync_plans": {"type": "boolean"},
+            },
+        },
+    },
+    {
+        "name": "luma_pulse_open",
+        "description": "Morning/session-start launchpad returning latest handoff, top 3 open tasks (overdue first), next milestones, anti-loop warnings, and a compact quota-saving eco_prompt.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project": {"type": "string"},
             },
         },
     },
@@ -511,6 +521,14 @@ def _call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
                 )
             )
 
+        if name == "luma_pulse_open":
+            return _ok_tool(
+                luma_vault.pulse_open(
+                    project=str(args.get("project", "")),
+                    profile=luma_profile.load_profile(),
+                )
+            )
+
         return _err_tool(f"Unknown tool: {name}")
     except (KeyError, ValueError, TypeError) as exc:
         return _err_tool(str(exc))
@@ -592,7 +610,7 @@ def main() -> int:
     except (AttributeError, OSError):
         pass
 
-    _log("Starting Luma STDIO MCP server v3.3.0")
+    _log("Starting Luma STDIO MCP server v3.4.0")
     for raw_line in sys.stdin:
         line = raw_line.strip()
         if not line:

@@ -509,3 +509,164 @@ def pulse_close(
             "has_gate_receipt": bool(gate),
         },
     }
+
+
+def pulse_open(
+    *,
+    project: str = "",
+    profile: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Morning / session-start launchpad with compact quota-saving eco_prompt."""
+    proj = project.strip()
+    today = dt.date.today().isoformat()
+    lang = str((profile or {}).get("language", "tr")).strip().lower()
+    is_en = lang == "en"
+
+    conn = luma_memory.get_conn()
+    try:
+        if proj:
+            task_rows = conn.execute(
+                """
+                SELECT id, title, due_date, priority, project FROM tasks
+                WHERE done = 0 AND project = ?
+                ORDER BY CASE WHEN due_date != '' AND due_date < ? THEN 0 ELSE 1 END,
+                         CASE priority WHEN 'high' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END,
+                         CASE WHEN due_date = '' THEN 1 ELSE 0 END,
+                         due_date ASC, id DESC
+                LIMIT 3
+                """,
+                (proj, today),
+            ).fetchall()
+            anti_rows = conn.execute(
+                """
+                SELECT id, title, content, importance FROM memories
+                WHERE archived = 0 AND kind = 'anti_loop' AND project = ?
+                ORDER BY importance DESC, id DESC LIMIT 3
+                """,
+                (proj,),
+            ).fetchall()
+        else:
+            task_rows = conn.execute(
+                """
+                SELECT id, title, due_date, priority, project FROM tasks
+                WHERE done = 0
+                ORDER BY CASE WHEN due_date != '' AND due_date < ? THEN 0 ELSE 1 END,
+                         CASE priority WHEN 'high' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END,
+                         CASE WHEN due_date = '' THEN 1 ELSE 0 END,
+                         due_date ASC, id DESC
+                LIMIT 3
+                """,
+                (today,),
+            ).fetchall()
+            anti_rows = conn.execute(
+                """
+                SELECT id, title, content, importance FROM memories
+                WHERE archived = 0 AND kind = 'anti_loop'
+                ORDER BY importance DESC, id DESC LIMIT 3
+                """
+            ).fetchall()
+    finally:
+        conn.close()
+
+    top_tasks = [dict(r) for r in task_rows]
+    anti_loops = [dict(r) for r in anti_rows]
+    ho = latest_handoff(proj)
+    active_plans = luma_plans.list_plans(project=proj, status="active", limit=3)
+
+    next_ms: list[dict[str, Any]] = []
+    for p in active_plans:
+        for m in p.get("milestones") or []:
+            if m.get("status") in ("in_progress", "pending"):
+                next_ms.append({
+                    "plan_title": p["title"],
+                    "code": m.get("code", "M?"),
+                    "title": m.get("title", ""),
+                    "status": m.get("status", "pending"),
+                })
+                break
+
+    lines: list[str] = []
+    if is_en:
+        lines.append(f"[Luma Resume — {proj or 'workspace'} | {today}]")
+        if ho:
+            lines.append(f"Last handoff: {ho['title']}")
+            if ho.get("next_steps"):
+                lines.append(f"Next: {ho['next_steps']}")
+            if ho.get("blockers"):
+                lines.append(f"Blockers: {ho['blockers']}")
+        if top_tasks:
+            lines.append("Top tasks:")
+            for t in top_tasks:
+                due = f" (due {t['due_date']})" if t.get("due_date") else ""
+                lines.append(f"- [{t['priority']}] {t['title']}{due}")
+        if next_ms:
+            lines.append("Next milestones:")
+            for m in next_ms:
+                lines.append(f"- {m['code']} {m['title']} ({m['status']}) — {m['plan_title']}")
+        if anti_loops:
+            lines.append("Avoid repeating:")
+            for a in anti_loops:
+                lines.append(f"- {a['title']}: {str(a['content'])[:120]}")
+    else:
+        lines.append(f"[Luma Devam Özeti — {proj or 'workspace'} | {today}]")
+        if ho:
+            lines.append(f"Son devir notu: {ho['title']}")
+            if ho.get("next_steps"):
+                lines.append(f"Sıradaki: {ho['next_steps']}")
+            if ho.get("blockers"):
+                lines.append(f"Engeller: {ho['blockers']}")
+        if top_tasks:
+            lines.append("Öncelikli görevler:")
+            for t in top_tasks:
+                due = f" (son {t['due_date']})" if t.get("due_date") else ""
+                lines.append(f"- [{t['priority']}] {t['title']}{due}")
+        if next_ms:
+            lines.append("Sıradaki milestone:")
+            for m in next_ms:
+                lines.append(f"- {m['code']} {m['title']} ({m['status']}) — {m['plan_title']}")
+        if anti_loops:
+            lines.append("Tekrarlama uyarıları:")
+            for a in anti_loops:
+                lines.append(f"- {a['title']}: {str(a['content'])[:120]}")
+
+    eco_prompt = "\n".join(lines).strip()
+    return {
+        "project": proj,
+        "today": today,
+        "latest_handoff": ho,
+        "top_tasks": top_tasks,
+        "next_milestones": next_ms,
+        "anti_loops": anti_loops,
+        "eco_prompt": eco_prompt,
+    }
+
+
+def suggest_wikilinks(text: str, *, exclude_slug: str = "") -> list[dict[str, str]]:
+    """Suggest unlinked existing vault notes whose titles appear inside the given draft text."""
+    raw = text.strip()
+    if not raw:
+        return []
+    notes = _scan_all_vault_files()
+    already_linked = {_resolve_link_to_slug(lk, notes) for lk in _extract_links(raw)}
+    norm_text = luma_memory.normalize_search_text(raw)
+    excl = exclude_slug.strip().lower()
+
+    suggestions: list[dict[str, str]] = []
+    for n in notes:
+        slug = n["slug"]
+        if slug == excl or slug in already_linked:
+            continue
+        title = str(n["title"]).strip()
+        if len(title) < 3:
+            continue
+        norm_title = luma_memory.normalize_search_text(title)
+        if len(norm_title) >= 3 and norm_title in norm_text:
+            suggestions.append({
+                "slug": slug,
+                "title": title,
+                "rel_path": n["rel_path"],
+                "wikilink": f"[[{title}]]",
+            })
+            if len(suggestions) >= 8:
+                break
+    return suggestions

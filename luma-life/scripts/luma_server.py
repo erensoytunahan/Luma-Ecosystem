@@ -215,6 +215,7 @@ def render_app_html(csrf_token: str) -> str:
       <div class="sub" id="hdr-sub">Local Workspace</div>
     </div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button class="btn" id="btn-pulse-open">Morning Brief</button>
       <button class="btn ok" id="btn-pulse">Close Session</button>
       <button class="btn ghost" id="btn-analyze">Analyze &amp; Evolve</button>
       <button class="btn ghost" id="btn-theme">Theme</button>
@@ -227,6 +228,36 @@ def render_app_html(csrf_token: str) -> str:
     <button class="btn ghost" id="btn-search">Search</button>
     <span class="sub" id="search-mode-pill"></span>
   </div>
+
+  <section class="card" id="onboarding-card" hidden>
+    <h2 id="h-onboarding">Welcome to Luma — Quick 1-Step Setup</h2>
+    <div class="sub" id="ob-sub" style="margin-bottom:10px">Tell Luma a bit about you once. It stays 100% local and shapes your plans, prompts, and vault.</div>
+    <form class="row" id="f-onboarding">
+      <input class="grow" id="ob-name" placeholder="Your name (optional)">
+      <select id="ob-lang"><option value="tr">Türkçe (TR)</option><option value="en">English (EN)</option></select>
+      <select id="ob-domain">
+        <option value="general">general</option>
+        <option value="software">software</option>
+        <option value="game-dev">game-dev</option>
+        <option value="biochemistry">biochemistry</option>
+        <option value="journalism">journalism</option>
+        <option value="student">student</option>
+      </select>
+      <select id="ob-level"><option value="beginner">beginner</option><option value="learner">learner</option><option value="pro">pro</option></select>
+      <select id="ob-budget"><option value="eco">eco (quota-saver)</option><option value="balanced">balanced</option></select>
+      <button class="btn ok" type="submit" id="ob-submit">Setup My Workspace</button>
+    </form>
+  </section>
+
+  <section class="card" id="pulse-card" hidden>
+    <h2><span id="h-pulse">Morning Brief (Eco-Prompt)</span>
+      <span style="display:flex;gap:6px">
+        <button class="btn ok sm" id="btn-copy-pulse" type="button">Copy Eco-Prompt</button>
+        <button class="btn ghost sm" id="btn-close-pulse" type="button">Close</button>
+      </span>
+    </h2>
+    <pre id="pulse-prompt" style="margin:0;white-space:pre-wrap;font-size:0.84rem;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:11px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace"></pre>
+  </section>
 
   <section class="card" id="search-card" hidden>
     <h2 id="h-search">Search Results <button class="btn ghost sm" id="btn-clear-search">Clear</button></h2>
@@ -304,8 +335,10 @@ def render_app_html(csrf_token: str) -> str:
           <input class="grow" id="vt-title" placeholder="Note title..." required>
           <input id="vt-tags" placeholder="tags,comma" style="width:110px">
           <input class="grow" id="vt-body" placeholder="Use [[WikiLinks]] and #tags..." required>
+          <button class="btn ghost sm" id="btn-suggest-links" type="button">Suggest [[Links]]</button>
           <button class="btn" type="submit">Save Note</button>
         </form>
+        <div id="vault-suggest-row" style="margin-bottom:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center" hidden></div>
         <div id="vault-graph-wrap" style="margin-bottom:10px"></div>
         <div id="vault-reader" style="margin:10px 0;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface)" hidden></div>
         <ul class="list" id="vault-list"></ul>
@@ -435,8 +468,15 @@ function render() {{
   document.getElementById('hdr-title').textContent = en ? 'Luma OS — Local Workspace' : 'Luma OS — Yerel Çalışma Alanı';
   document.getElementById('hdr-sub').textContent = `${{STATE.today}} • ${{STATE.month}} • 127.0.0.1 • ${{STATE.search_mode}}`;
   document.getElementById('search-mode-pill').textContent = `engine: ${{STATE.search_mode}}`;
+  document.getElementById('btn-pulse-open').textContent = en ? 'Morning Brief' : 'Sabah Özeti';
   document.getElementById('btn-pulse').textContent = en ? 'Close Session' : 'Oturumu Kapat';
   document.getElementById('btn-analyze').textContent = en ? 'Analyze & Evolve' : 'Analiz Et & Geliştir';
+  document.getElementById('onboarding-card').hidden = Boolean(STATE.profile_exists);
+  document.getElementById('h-onboarding').textContent = en ? 'Welcome to Luma — Quick 1-Step Setup' : 'Luma\'ya Hoş Geldin — Tek Adımda Kurulum';
+  document.getElementById('ob-submit').textContent = en ? 'Setup My Workspace' : 'Çalışma Alanımı Kur';
+  document.getElementById('h-pulse').textContent = en ? 'Morning Brief (Eco-Prompt)' : 'Sabah Özeti (Kota Dostu Prompt)';
+  document.getElementById('btn-copy-pulse').textContent = en ? 'Copy Eco-Prompt' : 'Promptu Kopyala';
+  document.getElementById('btn-close-pulse').textContent = en ? 'Close' : 'Kapat';
   document.getElementById('h-tasks').textContent = en ? 'Tasks' : 'Görevler';
   document.getElementById('h-memory').textContent = en ? 'Memory Bank (FTS5)' : 'Hafıza Bankası (FTS5)';
   document.getElementById('h-notes').textContent = en ? 'Notes' : 'Notlar';
@@ -651,6 +691,11 @@ document.getElementById('btn-search').onclick = async () => {{
     res.memories.forEach(m => nodes.push(mk('li', {{ className: 'item' }}, mk('span', {{ className: 'badge b-normal' }}, 'memory'), mk('span', {{ className: 'title' }}, mk('strong', {{}}, m.title), ` — ${{m.content}}`))));
     res.tasks.forEach(t => nodes.push(mk('li', {{ className: 'item' }}, mk('span', {{ className: 'badge b-ok' }}, 'task'), mk('span', {{ className: 'title' }}, t.title))));
     res.notes.forEach(n => nodes.push(mk('li', {{ className: 'item' }}, mk('span', {{ className: 'badge b-low' }}, 'note'), mk('span', {{ className: 'title' }}, mk('strong', {{}}, n.title)))));
+    (res.vault_notes || []).forEach(vn => nodes.push(mk('li', {{ className: 'item' }},
+      mk('span', {{ className: 'badge b-ok' }}, 'vault'),
+      mk('span', {{ className: 'title' }}, mk('strong', {{}}, vn.title), ` (${{vn.rel_path}})`),
+      mk('button', {{ className: 'btn ghost sm', dataset: {{ openNote: vn.rel_path, noteTitle: vn.title }} }}, 'Open'),
+    )));
     document.getElementById('search-results').replaceChildren(...(nodes.length ? nodes : [mk('li', {{ className: 'empty' }}, 'No matches.')]));
     document.getElementById('search-card').hidden = false;
   }} catch (err) {{ showToast(err.message); }}
@@ -846,6 +891,62 @@ document.getElementById('f-gate').onsubmit = async (e) => {{
     document.getElementById('gate-out').textContent = `${{res.passed ? 'PASS' : 'FAIL'}} • Score ${{res.score}}/100 • ${{res.scanned_files}} files • ${{res.findings.length}} findings`;
   }} catch (err) {{ showToast(err.message); }}
 }};
+document.getElementById('btn-suggest-links').onclick = async () => {{
+  const text = document.getElementById('vt-body').value;
+  const row = document.getElementById('vault-suggest-row');
+  if (!text.trim()) {{ showToast('Type note text first.'); return; }}
+  try {{
+    const res = await api('/api/vault/suggest-links', {{ text }});
+    const list = res.suggestions || [];
+    if (!list.length) {{
+      row.hidden = true;
+      showToast('No matching vault notes to link.');
+      return;
+    }}
+    row.replaceChildren(
+      mk('span', {{ className: 'sub' }}, 'Link suggestions:'),
+      ...list.map(s => {{
+        const btn = mk('button', {{ className: 'btn ghost sm', type: 'button' }}, '+ ' + s.wikilink);
+        btn.onclick = () => {{
+          const inp = document.getElementById('vt-body');
+          inp.value = (inp.value.trimEnd() + ' ' + s.wikilink).trim();
+          btn.remove();
+          if (!row.querySelector('button')) row.hidden = true;
+        }};
+        return btn;
+      }}),
+    );
+    row.hidden = false;
+  }} catch (err) {{ showToast(err.message); }}
+}};
+document.getElementById('f-onboarding').onsubmit = async (e) => {{
+  e.preventDefault();
+  try {{
+    const res = await api('/api/onboarding/complete', {{
+      name: document.getElementById('ob-name').value,
+      language: document.getElementById('ob-lang').value,
+      domain: document.getElementById('ob-domain').value,
+      skill_level: document.getElementById('ob-level').value,
+      budget_mode: document.getElementById('ob-budget').value,
+    }});
+    showToast(`Workspace ready! (${{res.created_proposals || 0}} tailored proposal(s))`);
+    await refresh();
+  }} catch (err) {{ showToast(err.message); }}
+}};
+document.getElementById('btn-pulse-open').onclick = async () => {{
+  try {{
+    const q = ACTIVE_PROJECT ? ('?project=' + encodeURIComponent(ACTIVE_PROJECT)) : '';
+    const res = await api('/api/pulse/open' + q);
+    document.getElementById('pulse-prompt').textContent = res.eco_prompt || '';
+    document.getElementById('pulse-card').hidden = false;
+  }} catch (err) {{ showToast(err.message); }}
+}};
+document.getElementById('btn-copy-pulse').onclick = () => {{
+  copyText(document.getElementById('pulse-prompt').textContent || '');
+}};
+document.getElementById('btn-close-pulse').onclick = () => {{
+  document.getElementById('pulse-card').hidden = true;
+}};
 document.getElementById('btn-pulse').onclick = async () => {{
   try {{
     const res = await api('/api/pulse/close', {{ project: ACTIVE_PROJECT }});
@@ -961,7 +1062,16 @@ def create_server(port: int = 0) -> tuple[ThreadingHTTPServer, str, str]:
                     return
                 if path == "/api/search":
                     q = (qs.get("q") or [""])[0]
-                    self._send_json(luma_memory.search_all(q, project=proj))
+                    res = luma_memory.search_all(q, project=proj)
+                    vnotes = luma_vault.list_vault_notes(query=q)
+                    if proj:
+                        vnotes = [v for v in vnotes if v.get("project") == proj]
+                    res["vault_notes"] = vnotes[:15]
+                    self._send_json(res)
+                    return
+                if path == "/api/pulse/open":
+                    res = luma_vault.pulse_open(project=proj, profile=luma_profile.load_profile())
+                    self._send_json({"ok": True, **res})
                     return
                 if path == "/api/vault/read":
                     ref = (qs.get("ref") or [""])[0]
@@ -1148,6 +1258,44 @@ def create_server(port: int = 0) -> tuple[ThreadingHTTPServer, str, str]:
                 if path == "/api/vault/sync":
                     res = luma_vault.sync_plans_to_vault()
                     self._send_json({"ok": True, **res})
+                    return
+
+                if path == "/api/vault/suggest-links":
+                    suggestions = luma_vault.suggest_wikilinks(
+                        str(body.get("text", "")),
+                        exclude_slug=str(body.get("exclude_slug", "")),
+                    )
+                    self._send_json({"ok": True, "suggestions": suggestions})
+                    return
+
+                if path == "/api/onboarding/complete":
+                    lang = str(body.get("language", "tr"))
+                    prof = luma_profile.init_profile(
+                        name=str(body.get("name", "")),
+                        language=lang,
+                        skill_level=str(body.get("skill_level", "beginner")),
+                        domain=str(body.get("domain", "general")),
+                        tone=str(body.get("tone", "plain")),
+                        budget_mode=str(body.get("budget_mode", "eco")),
+                        currency=str(body.get("currency", "TRY")),
+                    )
+                    created = luma_evolve.analyze_and_propose(prof, luma_memory.db_path())
+                    starter_plan = None
+                    if not luma_plans.list_plans(limit=1):
+                        starter_title = "Starter Plan" if lang == "en" else "Başlangıç Planı"
+                        starter_plan = luma_plans.create_plan(
+                            title=starter_title,
+                            project="starter",
+                            profile=prof,
+                            with_defaults=True,
+                        )
+                        luma_vault.sync_plans_to_vault()
+                    self._send_json({
+                        "ok": True,
+                        "profile": prof,
+                        "created_proposals": len(created),
+                        "starter_plan": starter_plan,
+                    })
                     return
 
                 if path == "/api/gate/scan":

@@ -1014,6 +1014,13 @@ def cmd_pulse(args: argparse.Namespace) -> int:
         if not args.no_sync:
             print(f"     Plans synced: {res['synced_plans']['synced_count']}")
         return 0
+    if action == "open":
+        res = luma_vault.pulse_open(project=args.project or "", profile=luma_profile.load_profile())
+        if args.json:
+            print(json.dumps(res, indent=2, ensure_ascii=False))
+        else:
+            print(res["eco_prompt"])
+        return 0
     raise ValueError(f"Unknown pulse action: {action}")
 
 
@@ -1383,6 +1390,9 @@ def build_parser() -> argparse.ArgumentParser:
     pu_c.add_argument("--next", default="")
     pu_c.add_argument("--blockers", default="")
     pu_c.add_argument("--no-sync", action="store_true", help="Skip syncing plans to vault/plans/")
+    pu_o = pu_sub.add_parser("open", help="Show morning brief / compact quota-saving eco_prompt")
+    pu_o.add_argument("--project", default="")
+    pu_o.add_argument("--json", action="store_true", help="Output structured JSON")
     p_pulse.set_defaults(func=cmd_pulse)
 
     p_mcp = sub.add_parser("mcp-config", help="Print MCP server config JSON for AI clients")

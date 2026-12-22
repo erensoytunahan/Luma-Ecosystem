@@ -79,8 +79,9 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall
   ```bash
   luma-life app
   ```
-- **Tek Tıkla Oturum Kapatma (`luma-life pulse close`):** Günün tamamlanan görevlerini, aktif plan/milestone ilerlemesini, son karar/ders kayıtlarını ve son `luma-gate` sonucunu tek bir devir notuna toplayıp Obsidian vault'una yansıtır ve planları eşitler.
+- **Tek Tıkla Oturum Açılış & Kapanış (`luma-life pulse open` / `close`):** `open`, son devir notunu, öncelikli 3 görevi, sıradaki milestone'u ve `anti_loop` uyarılarını tek bir kota dostu `eco_prompt` olarak verir; `close`, günün özetini devir notu + Obsidian vault'una kaydeder ve planları eşitler. Web uygulamasında tek adımlık **İlk Kurulum Sihirbazı**, birleşik **Vault araması** ve akıllı `[[WikiLink]]` önerileri de hazırdır.
   ```bash
+  luma-life pulse open --project Atlas
   luma-life pulse close --project Atlas
   ```
 - **Oturum Devir Notu (`luma-life handoff`) & Obsidian Uyumlu Vault (`luma-life vault`):** Uzun sohbeti kapatıp kotadan tasarruf etmek için devir notu al (`done`/`next`/`blockers`); `~/.luma-life/vault/` klasörünü doğrudan **Obsidian** ile açıp `[[WikiLinks]]`, `#tags`, **backlink** ve canlı uygulamadaki tıklanabilir SVG bilgi grafiğini kullan.
