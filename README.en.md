@@ -59,14 +59,19 @@ python3 doctor.py --heal
 
 ## Adaptive Profile, Safe R&D & Updates
 
+- **Live Local Web App (`luma-life app`):** An interactive local-only workspace (`127.0.0.1`, CSRF-protected, strict CSP) where you add/complete tasks, save notes, track expenses, switch TR/EN profile settings, and manage upgrades without touching the terminal.
+  ```bash
+  luma-life app
+  ```
 - **Adaptive Profile (`luma-life init` / `profile`):** Tailors language (`tr`/`en`), skill level (`beginner`/`learner`/`pro`), domain/profession, tone, and learned preferences in `~/.luma-life/profile.json`.
   ```bash
   luma-life init
   luma-life profile show
   luma-life profile learn "Prefer concise bullet lists"
   ```
-- **Safe Personal R&D (`luma-life evolve`):** Stages domain-specific skills, templates, and rules in `~/.luma-life/evolve/inbox/`. Applying a proposal creates an automatic snapshot first and writes strictly outside the shared Git core (`~/.luma-life/custom-*`).
+- **Safe Personal R&D (`luma-life evolve`):** Analyzes your local profile and task counts (`analyze`) to stage tailored domain packs and rules in `~/.luma-life/evolve/inbox/`. Applying a skill takes an automatic snapshot, writes strictly outside the shared Git core (`~/.luma-life/custom-*`), and auto-links it into your detected AI tools (`rollback` cleanly unlinks it).
   ```bash
+  luma-life evolve analyze
   luma-life evolve inbox
   luma-life evolve apply <proposal-id>
   luma-life evolve rollback <snapshot-id>

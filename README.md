@@ -75,14 +75,19 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall
 
 ## Kişiselleştirme, Kişisel Ar-Ge ve Güncelleme
 
+- **Canlı Yerel Uygulama (`luma-life app`):** Statik HTML yerine sadece kendi bilgisayarınızda (`127.0.0.1`, CSRF korumalı) çalışan etkileşimli arayüz — tarayıcıdan görev ekle/tikle, not al, bütçe gir, profilini değiştir ve Geliştirme Kutusunu tek tıkla yönet.
+  ```bash
+  luma-life app
+  ```
 - **Adaptif Profil (`luma-life init` / `profile`):** Dil (`tr`/`en`), deneyim seviyesi (`beginner`/`learner`/`pro`), meslek/alan ve üslup tercihinizi yerel `~/.luma-life/profile.json` dosyasında tutar.
   ```bash
   luma-life init
   luma-life profile show
   luma-life profile learn "Yanıtları kısa ve maddeli ver"
   ```
-- **Güvenli Kişisel Ar-Ge (`luma-life evolve`):** Alanınıza özel skill/şablon/kural önerileri ortak Git çekirdeğini kirletmeden `~/.luma-life/evolve/inbox/` içinde bekler; onaylanan değişiklikler otomatik yedek (snapshot) alınarak uygulanır ve geri alınabilir.
+- **Güvenli Kişisel Ar-Ge (`luma-life evolve`):** Profil ve yerel görev yoğunluğunu analiz edip (`analyze`) alanınıza özel skill/şablon/kural önerileri üretir. Onaylanan skill'ler otomatik **snapshot** alınarak uygulanır ve algılanan AI araçlarınıza (`~/.agents/skills/`, `~/.claude/skills/`, Windsurf) otomatik bağlanır; geri alınca bağlantılar da temizlenir.
   ```bash
+  luma-life evolve analyze
   luma-life evolve inbox
   luma-life evolve apply <proposal-id>
   luma-life evolve rollback <snapshot-id>

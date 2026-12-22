@@ -852,6 +852,15 @@ def cmd_profile(args: argparse.Namespace) -> int:
 
 def cmd_evolve(args: argparse.Namespace) -> int:
     action = args.evolve_action
+    if action == "analyze":
+        created = luma_evolve.analyze_and_propose(luma_profile.load_profile(), db_path())
+        if not created:
+            print("[OK] No new tailored proposals right now (everything relevant is already in inbox).")
+            return 0
+        print(f"[OK] Added {len(created)} tailored proposal(s) to inbox:")
+        for item in created:
+            print(f"  - {item['id']} ({item['kind']} · {item['domain']}) — {item['title']}")
+        return 0
     if action == "inbox":
         items = luma_evolve.list_inbox(status=args.status or None)
         if not items:
@@ -882,6 +891,8 @@ def cmd_evolve(args: argparse.Namespace) -> int:
         print(f"[OK] Applied proposal: {args.id}")
         print(f"     Target   : {result['target']}")
         print(f"     Snapshot : {result['snapshot']['id']}")
+        if result.get("linked_to"):
+            print(f"     Linked   : {', '.join(result['linked_to'])}")
         return 0
     if action == "reject":
         luma_evolve.reject_proposal(args.id)
@@ -948,6 +959,12 @@ def cmd_restore(args: argparse.Namespace) -> int:
     result = luma_evolve.rollback_snapshot(target)
     print(f"[OK] Restored snapshot {result['snapshot_id']} ({result['restored_entries']} entries)")
     return 0
+
+
+def cmd_app(args: argparse.Namespace) -> int:
+    import luma_server
+
+    return int(luma_server.serve(port=args.port, open_browser=not args.no_open))
 
 
 def cmd_doctor(_args: argparse.Namespace) -> int:
@@ -1098,6 +1115,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_ev = sub.add_parser("evolve", help="Safe personal R&D inbox and snapshots")
     ev_sub = p_ev.add_subparsers(dest="evolve_action", required=True)
+    ev_sub.add_parser("analyze", help="Analyze local profile/tasks and stage tailored upgrades")
     ev_in = ev_sub.add_parser("inbox", help="List upgrade proposals")
     ev_in.add_argument("--status", choices=luma_evolve.VALID_STATUSES, default="")
     ev_pr = ev_sub.add_parser("propose", help="Add a validated proposal to the inbox")
@@ -1185,6 +1203,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_restore = sub.add_parser("restore", help="Restore a local backup from snapshot ID or ZIP path")
     p_restore.add_argument("target", help="Snapshot ID or path to a backup .zip file")
     p_restore.set_defaults(func=cmd_restore)
+
+    p_app = sub.add_parser("app", help="Start the live interactive local web app (127.0.0.1)")
+    p_app.add_argument("--port", type=int, default=0, help="Port number (default: auto)")
+    p_app.add_argument("--no-open", action="store_true", help="Do not open browser automatically")
+    p_app.set_defaults(func=cmd_app)
 
     p_dash = sub.add_parser("dashboard", help="Yerel HTML kişisel özet panosunu oluştur ve tarayıcıda aç")
     p_dash.add_argument("--month", help="Bütçe ayı (YYYY-MM)")

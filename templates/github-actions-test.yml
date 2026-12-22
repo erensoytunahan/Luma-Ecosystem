@@ -1,0 +1,21 @@
+name: Luma Tests
+
+on:
+  push:
+    branches: [way_of_avci]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run doctor and unit tests
+        run: python doctor.py --package-only --test

@@ -223,6 +223,219 @@ def create_snapshot(label: str = "auto") -> dict[str, Any]:
     return {"id": snap_id, "path": str(snap_zip), "created_at": now_iso()}
 
 
+def ai_skill_roots(home: Path | None = None) -> list[Path]:
+    env_home = os.environ.get("LUMA_AI_HOME")
+    base = home if home is not None else (Path(env_home).expanduser() if env_home else Path.home())
+    candidates = [
+        base / ".agents" / "skills",
+        base / ".claude" / "skills",
+        base / ".codeium" / "windsurf" / "skills",
+    ]
+    return [c for c in candidates if c.is_dir()]
+
+
+def link_custom_skill(slug: str, skill_dir: Path) -> list[str]:
+    safe_slug = validate_slug(slug)
+    linked: list[str] = []
+    for root in ai_skill_roots():
+        dst = root / safe_slug
+        if dst.is_symlink():
+            try:
+                raw_target = Path(os.readlink(dst))
+                if raw_target.resolve() == skill_dir.resolve():
+                    linked.append(str(dst))
+                    continue
+                if str(state_dir() / "custom-skills") in str(raw_target):
+                    dst.unlink()
+                else:
+                    continue
+            except OSError:
+                continue
+        elif dst.exists():
+            continue
+        try:
+            dst.symlink_to(skill_dir)
+            linked.append(str(dst))
+        except OSError:
+            continue
+    return linked
+
+
+def unlink_orphaned_custom_skills() -> list[str]:
+    removed: list[str] = []
+    custom_raw = str(state_dir() / "custom-skills")
+    custom_resolved = str((state_dir() / "custom-skills").resolve())
+    for root in ai_skill_roots():
+        for entry in root.iterdir():
+            if not entry.is_symlink():
+                continue
+            try:
+                raw_target = os.readlink(entry)
+                target_resolved = str(Path(raw_target).resolve())
+                is_owned = (custom_raw in raw_target) or (custom_resolved in target_resolved)
+                if is_owned and not entry.exists():
+                    entry.unlink()
+                    removed.append(str(entry))
+            except OSError:
+                continue
+    return removed
+
+
+DOMAIN_PACKS: dict[str, dict[str, str]] = {
+    "biochemistry": {
+        "slug": "domain-biochemistry-lab",
+        "title": "Biochemistry Paper & Assay Pack",
+        "summary": "Structured literature summaries, DOI verification, and lab protocol checklists.",
+        "body": (
+            "# Biochemistry Paper & Assay Pack\n\n"
+            "When summarizing papers or experimental protocols:\n"
+            "1. Extract Objective, Method, Key Results, Controls, and Limitations.\n"
+            "2. Highlight missing controls, statistical power gaps, or unverified DOI/citations.\n"
+            "3. Convert lab procedures into a numbered safety-first checklist with units verified.\n"
+        ),
+    },
+    "game-dev": {
+        "slug": "domain-game-dev-studio",
+        "title": "Game Design & Milestone Pack",
+        "summary": "1-page GDD outlines, core-loop review, asset naming rules, and playtest bug triage.",
+        "body": (
+            "# Game Design & Milestone Pack\n\n"
+            "When planning or reviewing game projects:\n"
+            "1. Frame ideas with a 1-page GDD: Fantasy, Core Loop, Controls, Win/Fail, Vertical Slice.\n"
+            "2. Split bug lists into Blocker, Gameplay Feel, Visual/Audio, and Polish.\n"
+            "3. Suggest clean snake_case asset naming and folder structure before moving files.\n"
+        ),
+    },
+    "journalism": {
+        "slug": "domain-journalism-newsroom",
+        "title": "Newsroom Fact-Check & Source Pack",
+        "summary": "Claim/source verification matrix, interview quote cleanup, and neutral draft structure.",
+        "body": (
+            "# Newsroom Fact-Check & Source Pack\n\n"
+            "When processing interviews, tips, or drafts:\n"
+            "1. Separate verified facts, attributed claims, and unconfirmed leads in a table.\n"
+            "2. Flag single-source assertions that need a second independent confirmation.\n"
+            "3. Draft clear, neutral inverted-pyramid summaries without loaded language.\n"
+        ),
+    },
+    "software": {
+        "slug": "domain-software-delivery",
+        "title": "Clean Delivery & Debug Pack",
+        "summary": "Root-cause debugging checklist, regression test framing, and concise PR summaries.",
+        "body": (
+            "# Clean Delivery & Debug Pack\n\n"
+            "When debugging or shipping code:\n"
+            "1. Reproduce the bug, state root cause in 1-2 lines, then apply the minimal fix.\n"
+            "2. Add or run at least one focused test proving the fix and report real output.\n"
+            "3. Summarize changes as What / Why / Verified / Risks.\n"
+        ),
+    },
+    "student": {
+        "slug": "domain-student-sprint",
+        "title": "Study & Exam Sprint Pack",
+        "summary": "Active-recall flashcards, plain-language analogies, and deadline sprint planning.",
+        "body": (
+            "# Study & Exam Sprint Pack\n\n"
+            "When explaining coursework or planning exams:\n"
+            "1. Lead with a plain-language analogy, then give the formal definition.\n"
+            "2. End every topic summary with 3 quick active-recall self-test questions.\n"
+            "3. Break upcoming exams into manageable daily sprints by weight and difficulty.\n"
+        ),
+    },
+}
+
+
+def analyze_and_propose(profile: dict[str, Any], db_file: Path) -> list[dict[str, Any]]:
+    existing_slugs = {str(item.get("slug", "")) for item in list_inbox()}
+    created: list[dict[str, Any]] = []
+    domain = str(profile.get("domain", "general")).strip().lower()
+    level = str(profile.get("skill_level", "beginner")).strip().lower()
+    lang = str(profile.get("language", "tr")).strip().lower()
+
+    # 1. Domain pack match
+    pack = DOMAIN_PACKS.get(domain)
+    if not pack:
+        for key, candidate in DOMAIN_PACKS.items():
+            if key in domain or (key == "biochemistry" and "biyo" in domain) or (key == "game-dev" and "oyun" in domain) or (key == "journalism" and "gazet" in domain) or (key == "student" and ("ogren" in domain or "öğren" in domain)):
+                pack = candidate
+                break
+    if pack and pack["slug"] not in existing_slugs:
+        created.append(
+            propose_upgrade(
+                title=pack["title"],
+                domain=domain,
+                kind="skill",
+                summary=pack["summary"],
+                rationale=f"Matched your local profile domain '{domain}'.",
+                body=pack["body"],
+                slug=pack["slug"],
+            )
+        )
+        existing_slugs.add(pack["slug"])
+
+    # 2. Beginner prompt coach template
+    if level == "beginner" and "prompt-coach-cheatsheet" not in existing_slugs:
+        body = (
+            "# Prompt Coach Cheatsheet\n\n"
+            "Use any of these 3 simple formulas:\n"
+            "- **Compare:** Compare A, B, and C in a short table with sources.\n"
+            "- **Organize:** Check this folder and show a safe plan before moving anything.\n"
+            "- **Learn:** Explain [topic] like I am new, using one everyday example.\n"
+            if lang == "en"
+            else "# Hızlı İstem Rehberi\n\n"
+            "Şu 3 basit kalıpla her işi hızlıca yaptırabilirsin:\n"
+            "- **Karşılaştır:** A, B ve C'yi güncel kaynaklı kısa tabloda karşılaştır.\n"
+            "- **Düzenle:** Bu klasörü incele ve hiçbir şeyi taşımadan güvenli plan göster.\n"
+            "- **Öğren:** [konu] başlığını sıfırdan günlük bir örnekle anlat.\n"
+        )
+        created.append(
+            propose_upgrade(
+                title="Prompt Coach Cheatsheet",
+                domain=domain,
+                kind="template",
+                summary="3 everyday prompt templates tailored for non-technical users.",
+                rationale="Your profile skill_level is set to 'beginner'.",
+                body=body,
+                slug="prompt-coach-cheatsheet",
+            )
+        )
+        existing_slugs.add("prompt-coach-cheatsheet")
+
+    # 3. Inspect local SQLite for overdue-task bottleneck (privacy-safe: counts only)
+    if db_file.is_file() and not db_file.is_symlink():
+        try:
+            today = dt.date.today().isoformat()
+            with sqlite3.connect(str(db_file)) as conn:
+                overdue = int(
+                    conn.execute(
+                        "SELECT COUNT(*) FROM tasks WHERE done = 0 AND due_date != '' AND due_date < ?",
+                        (today,),
+                    ).fetchone()[0]
+                )
+        except sqlite3.Error:
+            overdue = 0
+        if overdue >= 2 and "focus-triage-rule" not in existing_slugs:
+            created.append(
+                propose_upgrade(
+                    title="Overdue Task Focus Rule",
+                    domain=domain,
+                    kind="rule",
+                    summary=f"Detected {overdue} overdue tasks; prioritize top 3 quick wins first.",
+                    rationale="Derived locally from task due-date counts (zero data leaves device).",
+                    body=(
+                        "# Overdue Task Focus Rule\n\n"
+                        "Whenever planning a day with overdue tasks:\n"
+                        "1. Pick at most 3 overdue items to finish or reschedule today.\n"
+                        "2. Defer non-urgent new tasks until the backlog clears.\n"
+                    ),
+                    slug="focus-triage-rule",
+                )
+            )
+            existing_slugs.add("focus-triage-rule")
+
+    return created
+
+
 def apply_proposal(proposal_id: str) -> dict[str, Any]:
     proposal = load_proposal(proposal_id)
     if proposal.get("status") != "pending":
@@ -245,12 +458,17 @@ def apply_proposal(proposal_id: str) -> dict[str, Any]:
 
     _atomic_write_text(dest, content)
 
+    linked_to: list[str] = []
+    if proposal["kind"] == "skill":
+        linked_to = link_custom_skill(str(proposal["slug"]), dest.parent)
+
     proposal["status"] = "applied"
     proposal["applied_at"] = now_iso()
     proposal["snapshot_id"] = snapshot["id"]
     proposal["target_path"] = str(dest)
+    proposal["linked_to"] = linked_to
     _atomic_write_text(_proposal_path(proposal_id), json.dumps(proposal, indent=2, ensure_ascii=False) + "\n")
-    return {"proposal": proposal, "snapshot": snapshot, "target": str(dest)}
+    return {"proposal": proposal, "snapshot": snapshot, "target": str(dest), "linked_to": linked_to}
 
 
 def reject_proposal(proposal_id: str) -> dict[str, Any]:
@@ -301,4 +519,10 @@ def rollback_snapshot(snapshot_id: str) -> dict[str, Any]:
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 os.replace(extracted, dest)
 
-    return {"snapshot_id": safe_id, "restored_entries": len(names), "restored_at": now_iso()}
+    unlinked = unlink_orphaned_custom_skills()
+    return {
+        "snapshot_id": safe_id,
+        "restored_entries": len(names),
+        "unlinked_skills": unlinked,
+        "restored_at": now_iso(),
+    }

@@ -6,3 +6,4 @@
 4. **Confirm Before Irreversible Web Actions:** Never complete purchases, submit payments, send messages, post public comments, change account security settings, or delete online data without explicit user confirmation.
 5. **Respect Access Gates:** Never attempt to bypass CAPTCHAs, paywalls, or login barriers on the user's behalf. Pause and let the user sign in or complete the check directly.
 6. **Clear Decision-Ready Output:** Present research as concise summaries and clean comparison tables with a clear bottom-line recommendation rather than raw link dumps.
+7. **Adapt to Local Profile:** When `~/.luma-life/profile.json` exists, read it first and adapt language, explanation depth (`beginner`/`learner`/`pro`), domain criteria, and learned preferences.
