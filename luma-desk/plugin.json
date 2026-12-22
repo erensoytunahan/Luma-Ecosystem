@@ -1,0 +1,17 @@
+{
+  "name": "luma-desk",
+  "displayName": "Luma Desk",
+  "version": "1.1.0",
+  "description": "Desktop and app productivity assistant covering file organization, PDF/Excel documents, troubleshooting, personal automation scripts, and creative writing or presentations.",
+  "author": "avci (avcomr)",
+  "lineage": {
+    "way": "way_of_avci",
+    "with": "Orbit",
+    "dedication": "Made with avci (avcomr) alongside Orbit — a gift for all beloved users."
+  },
+  "suggestedPrompts": [
+    "İndirilenler klasörümü analiz et, kopya dosyaları bul ve silmeden önce düzenleme planı öner",
+    "Bu notlardan 8 slaytlık temiz bir sunum taslağı ve görsel önerileri hazırla",
+    "Bilgisayarım yavaşladı ve depolama doluyor; adım adım güvenli temizlik kontrolü yapalım"
+  ]
+}

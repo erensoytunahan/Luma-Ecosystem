@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Local Luma operations. Run luma-core --help."""
+import argparse, sys, datetime as dt, json, os, re, sqlite3, subprocess, tempfile, zipfile
+from pathlib import Path
+
+os.umask(0o077)
+home = Path.home()
+root = Path(os.environ.get("LUMA_LIFE_HOME", home / ".luma-life"))
+store = root / "backups/core"
+agy = home / ".local/bin/agy"
+today = dt.date.today().isoformat()
+
+
+def read(path):
+    try:
+        obj = json.loads(path.read_text())
+        return obj if isinstance(obj, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save(path, obj):
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as f:
+        json.dump(obj, f, ensure_ascii=False)
+    os.replace(f.name, path)
+
+
+def backup(preview=False):
+    paths = []
+    for name in [
+        "projects",
+        "custom-skills",
+        "custom-templates",
+        "custom-rules",
+        "extensions",
+        "profile.json",
+        "tercihlerim.md",
+        "cli_path",
+        "files_cli_path",
+        "bin/luma-core",
+    ]:
+        item = root / name
+        if item.is_symlink():
+            raise ValueError("Beklenmeyen bağlantı " + name)
+        if not item.exists():
+            continue
+        for p in item.rglob("*") if item.is_dir() else [item]:
+            if set(p.relative_to(root).parts) & {".venv", ".python-runtime", "__pycache__", ".env", "cookies.json"}:
+                continue
+            if not p.is_symlink() and (p.is_file() or p.is_dir()):
+                paths.append(p)
+    if not paths or not (root / "luma.db").is_file():
+        raise ValueError("Veri eksik")
+    if preview:
+        print(len(paths), "öğe ve SQLite")
+        return
+    store.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=store) as t:
+        tmp = Path(t)
+        with sqlite3.connect(root / "luma.db") as src, sqlite3.connect(tmp / "db") as dst:
+            src.backup(dst)
+            if dst.execute("pragma integrity_check").fetchone()[0] != "ok":
+                raise ValueError("SQLite")
+        with zipfile.ZipFile(tmp / "new", "w", zipfile.ZIP_DEFLATED, compresslevel=2) as z:
+            z.write(tmp / "db", "luma.db")
+            for p in paths:
+                z.write(p, p.relative_to(root))
+        with zipfile.ZipFile(tmp / "new") as z:
+            if z.testzip():
+                raise ValueError("Arşiv")
+        final = store / (today + ".zip")
+        if final.exists():
+            raise ValueError("Bugünün yedeği mevcut")
+        os.replace(tmp / "new", final)
+    for old in sorted(store.glob("????-??-??.zip"))[:-14]:
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}.zip", old.name):
+            old.unlink()
+    print(final)
+
+
+def quota():
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            out = subprocess.check_output([agy, "usage"], cwd=d, timeout=20, stderr=subprocess.DEVNULL, text=True)
+        row = next(x for x in out.splitlines() if "Gemini Models" in x)
+        pct = int(re.search(r"(\d+)%", row)[1])
+        return {"pct": pct, "reset": row.split()[-1], "time": dt.datetime.now().isoformat()}
+    except (OSError, subprocess.SubprocessError, StopIteration, TypeError):
+        return {"pct": None}
+
+
+def model(q):
+    return "gemini-helium-high" if (q.get("pct") or 0) > 0 else "Codex"
+
+
+def service(label):
+    r = subprocess.run(["launchctl", "print", f"gui/{os.getuid()}/{label}"], capture_output=True, text=True)
+    return r.stdout if r.returncode == 0 else ""
+
+
+def check(refresh=False, tick=False):
+    prev = read(root / "core.json")
+    q = quota() if refresh else prev.get("quota", {})
+    alerts = []
+    if not service("local.luma.core"):
+        alerts.append("Core zamanlayıcısı devre dışı.")
+    for p in [root / "luma.db", root / "bin/luma-life"]:
+        if not p.is_file():
+            alerts.append("Eksik dosya · " + p.name)
+    if not (store / (today + ".zip")).is_file():
+        alerts.append("Günlük yedek yok.")
+    alerts = ["Öncelikli · " + a for a in alerts]
+    if q.get("pct") is None:
+        alerts.append("Gemini kotası bilinmiyor.")
+    elif not q["pct"]:
+        alerts.append("Gemini kotası dolu. Codex ile devam et.")
+    data = dict(
+        time=dt.datetime.now().isoformat(timespec="minutes"),
+        quota=q,
+        model=model(q),
+        alerts=alerts,
+        backup=max((x.stem for x in store.glob("*.zip")), default="—"),
+        notified=prev.get("notified", []),
+    )
+    if tick:
+        fresh = [a for a in alerts if a not in data["notified"]]
+        if fresh:
+            script = 'display notification ' + json.dumps(" • ".join(fresh), ensure_ascii=False) + ' with title "Luma Core"'
+            if subprocess.run(["osascript", "-e", script]).returncode == 0:
+                data["notified"] = alerts
+        else:
+            data["notified"] = alerts
+    save(root / "core.json", data)
+    print(data["time"], data["model"], "Yedek", data["backup"], *alerts, sep="\n")
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("cmd", choices=["health", "tick", "backup", "restore", "memory", "ask", "local", "models"])
+    p.add_argument("args", nargs="*")
+    p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--refresh", action="store_true")
+    a = p.parse_args()
+    if a.cmd == "local":
+        return subprocess.call([sys.executable, "-I", Path(__file__).resolve().with_name("luma-fikir"),
+                                "--local", *a.args])
+    if a.cmd == "backup":
+        return backup(a.dry_run)
+    if a.cmd == "restore":
+        if len(a.args) != 2 or not re.fullmatch(r"\d{4}-\d\d-\d\d", a.args[0]):
+            p.error("restore YYYY-MM-DD YENİ_KLASÖR")
+        dest = Path(a.args[1])
+        with zipfile.ZipFile(store / (a.args[0] + ".zip")) as z:
+            if z.testzip():
+                raise ValueError("Yedek bozuk")
+            print(len(z.namelist()), "öğe", dest)
+            if not a.dry_run:
+                dest.mkdir(mode=0o700)
+                z.extractall(dest)
+        return
+    if a.cmd == "health":
+        return check(a.refresh)
+    if a.cmd == "tick":
+        if not (store / (today + ".zip")).exists():
+            try:
+                backup()
+            except Exception as e:
+                print("Yedekleme başarısız", type(e).__name__)
+        cached = read(root / "core.json").get("quota", {})
+        try:
+            age = dt.datetime.now() - dt.datetime.fromisoformat(cached["time"])
+        except (KeyError, ValueError, TypeError):
+            age = dt.timedelta(days=1)
+        check(refresh=age >= dt.timedelta(hours=6), tick=True)
+        return subprocess.call([root / "bin/core-board", "dashboard", "--no-open"])
+    if a.cmd == "memory" and len(a.args) > 1:
+        p.error("memory [tek karar metni]")
+    if a.cmd == "memory":
+        return subprocess.call([root / "bin/luma-suite", "memory"] + (["--save", a.args[0]] if a.args else []))
+    if a.cmd in ("models", "ask"):
+        q = quota()
+        if a.cmd == "models":
+            print(model(q), q)
+            return
+        if len(a.args) != 1:
+            p.error("ask 'anonim soru'")
+        if model(q) == "Codex":
+            print("Gemini erişimi doğrulanamadı. Codex ile devam et.")
+            return 3
+        with tempfile.TemporaryDirectory() as d:
+            return subprocess.call([agy, "--model", model(q), "--disable-slash-commands", "--print-timeout", "90s", "-p", "Araç kullanmadan Türkçe yanıtla. " + a.args[0]], cwd=d)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

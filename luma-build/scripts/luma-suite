@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+base="$HOME/.luma-life/tools/suite/bin/python"
+[ -x "$base" ] || base=python3
+exec "$base" -B "$HOME/.luma-life/bin/suite.py" "$@"

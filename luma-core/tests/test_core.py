@@ -1,0 +1,40 @@
+import os, sqlite3, tempfile, unittest, subprocess, runpy
+from pathlib import Path
+
+core = Path(__file__).resolve().parents[1] / "luma-core"
+
+
+class TestCore(unittest.TestCase):
+    def test_route(self):
+        model = runpy.run_path(str(core))["model"]
+        for q in (0, None):
+            self.assertEqual(model({"pct": q}), "Codex")
+        self.assertEqual(model({"pct": 20}), "gemini-helium-high")
+
+    def test_restore(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            with sqlite3.connect(root / "luma.db") as db:
+                db.execute("create table a (id integer)")
+            (root / "extensions").mkdir()
+            (root / "extensions/test.md").write_text("örnek")
+            (root / "extensions/cookies.json").write_text("exclude")
+            (root / "extensions/link").symlink_to(root / "extensions/cookies.json")
+
+            def call(*args):
+                return subprocess.run(
+                    [core, *args],
+                    env=dict(os.environ, LUMA_LIFE_HOME=t),
+                    capture_output=True,
+                ).returncode
+
+            self.assertEqual(call("backup", "--dry-run"), 0)
+            self.assertFalse((root / "backups").exists())
+            self.assertEqual(call("backup"), 0)
+            day = next((root / "backups/core").glob("*.zip")).stem
+            dest = root / "copy"
+            self.assertEqual(call("restore", day, dest), 0)
+            self.assertNotEqual(call("restore", day, dest), 0)
+            self.assertEqual((dest / "extensions/test.md").read_text(), "örnek")
+            self.assertFalse((dest / "extensions/link").exists())
+            self.assertFalse((dest / "extensions/cookies.json").exists())

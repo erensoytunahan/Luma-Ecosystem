@@ -1,0 +1,17 @@
+{
+  "name": "luma-life",
+  "displayName": "Luma Life",
+  "version": "1.1.0",
+  "description": "Personal daily assistant, adaptive user profile, safe local R&D inbox, task/note/budget organizer, and plain-language advisor.",
+  "author": "avci (avcomr)",
+  "lineage": {
+    "way": "way_of_avci",
+    "with": "Orbit",
+    "dedication": "Made with avci (avcomr) alongside Orbit — a gift for all beloved users."
+  },
+  "suggestedPrompts": [
+    "Günlük özetimi çıkar: açık görevlerimi, önemli notlarımı ve bu ayki harcamamı göster",
+    "Bu haftaki işlerimi ve kişisel planlarımı sade bir listeye dönüştür",
+    "Bu teknik veya yazılım konusunu jargonsuz, sade şekilde anlat ve benim için en mantıklı seçeneği öner"
+  ]
+}

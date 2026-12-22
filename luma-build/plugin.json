@@ -1,0 +1,17 @@
+{
+  "name": "luma-build",
+  "displayName": "Luma Build",
+  "version": "1.1.0",
+  "description": "Organized, approachable project creation and coding team: lightweight 1-page PRD & milestone planning, clean engineering, and practical bug testing.",
+  "author": "avci (avcomr)",
+  "lineage": {
+    "way": "way_of_avci",
+    "with": "Orbit",
+    "dedication": "Made with avci (avcomr) alongside Orbit — a gift for all beloved users."
+  },
+  "suggestedPrompts": [
+    "Bu proje fikrimi 1 sayfalık sade bir plan ve milestone listesine dönüştür",
+    "Bu özelliği temiz ve okunabilir şekilde kodla, temel testini yazıp çalıştır",
+    "Bu projedeki hataları tara, bulduğun bugları önceliklendir ve düzeltme öner"
+  ]
+}

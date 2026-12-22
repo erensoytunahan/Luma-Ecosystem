@@ -1,0 +1,169 @@
+# Luma Ecosystem
+
+Günlük yaşam, web araştırması, masaüstü otomasyonu, belge/sunum üretimi ve sade teknik destek için tasarlanmış **yerel-öncelikli kişisel AI araç ekosistemi**.
+
+**Antigravity**, **Codex**, **Claude Code**, **Cursor** ve **Windsurf** ile yerel olarak çalışır; **macOS**, **Linux** ve **Windows** desteklidir.
+
+> **İlk kez mi açıyorsun?** 3 dakikada kurulum için **[BASLANGIC.md](./BASLANGIC.md)**, teknik olmayan kullanım & kendi kendine özelleştirme rehberi için **[LUMA_REHBERI.md](./LUMA_REHBERI.md)**, 25+ hazır istem için **[PROMPT_BOOK.md](./PROMPT_BOOK.md)** ve hazır şablonlar için **[templates/](./templates/)** klasörüne bakabilirsin.
+
+---
+
+## Bileşenler
+
+| Modül | Rol | Kapsam |
+| :--- | :--- | :--- |
+| **`luma-web`** | Akıllı web tarama, çok kaynaklı araştırma, alışveriş & seyahat planlama, uzun içerik özetleme ve bilgi doğrulama | 5 skill, 1 ajan (`luma-web/`) |
+| **`luma-desk`** | Dosya & uygulama organizasyonu (`luma_files.py`), PDF/Excel yardımı, sorun giderme, otomasyon ve yaratıcı belge/sunum desteği | 5 skill, 2 ajan (`luma-desk/`) |
+| **`luma-build`** | Sade proje başlatma, 1 sayfalık PRD & milestone planlama, temiz kodlama ve bug testi ekibi (`project-manager`, `head-engineer`, `quality-tester`) | 11 skill, 3 ajan (`luma-build/`) |
+| **`luma-life`** | Adaptif kullanıcı profili (`init`/`profile`), güvenli kişisel Ar-Ge kutusu (`evolve`), günlük & haftalık değerlendirme, yerel HTML görsel pano (`luma-life dashboard`), görev/not/bütçe CLI | 6 skill, 1 ajan (`luma-life/`) |
+
+---
+
+## Hızlı Kurulum
+
+**Gereksinim:** `luma-life` CLI ve `doctor.py` için **Python 3.9+** gerekir.
+
+> **Not:** Kurulum klasör bağlantıları (symlink/junction) kullanır. `Luma-Ecosystem` klasörünü ileride başka bir yere taşırsanız kurulum betiğini yeni konumdan tekrar çalıştırmanız yeterlidir.
+
+### macOS / Linux
+
+```bash
+cd ~/Desktop/Luma-Ecosystem
+bash install.sh
+```
+
+`install.sh` makinenizde kurulu AI araçlarını (`antigravity`, `codex`, `claude`, `cursor`, `windsurf`) otomatik algılar. Yalnızca belirli araçlar için kurmak isterseniz:
+
+```bash
+bash install.sh antigravity codex
+bash install.sh claude cursor windsurf
+```
+
+Kaldırmak için:
+
+```bash
+bash install.sh --uninstall
+```
+
+### Windows (PowerShell)
+
+```powershell
+cd "$HOME\Desktop\Luma-Ecosystem"
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+Yalnızca belirli bir platform için:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Targets antigravity
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Targets codex
+```
+
+Kaldırmak için:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall
+```
+
+---
+
+## Kişiselleştirme, Kişisel Ar-Ge ve Güncelleme
+
+- **Adaptif Profil (`luma-life init` / `profile`):** Dil (`tr`/`en`), deneyim seviyesi (`beginner`/`learner`/`pro`), meslek/alan ve üslup tercihinizi yerel `~/.luma-life/profile.json` dosyasında tutar.
+  ```bash
+  luma-life init
+  luma-life profile show
+  luma-life profile learn "Yanıtları kısa ve maddeli ver"
+  ```
+- **Güvenli Kişisel Ar-Ge (`luma-life evolve`):** Alanınıza özel skill/şablon/kural önerileri ortak Git çekirdeğini kirletmeden `~/.luma-life/evolve/inbox/` içinde bekler; onaylanan değişiklikler otomatik yedek (snapshot) alınarak uygulanır ve geri alınabilir.
+  ```bash
+  luma-life evolve inbox
+  luma-life evolve apply <proposal-id>
+  luma-life evolve rollback <snapshot-id>
+  ```
+- **Tek Komutla Güncelleme (`luma-update`):** `~/.luma-life/` verilerinizin yedeğini alıp ortak çekirdeği `way_of_avci` dalından günceller ve testlerle doğrular.
+  ```bash
+  python3 luma_update.py --check
+  python3 luma_update.py
+  ```
+
+---
+
+## Sağlık Kontrolü ve Testler
+
+Kurulumun, tüm modüllerin ve yerel yardımcı araçların sorunsuz çalıştığını doğrulamak için:
+
+```bash
+python3 doctor.py --test
+```
+
+Kırık bağlantıları temizleyip eksik yerel klasörleri onarmak için:
+
+```bash
+python3 doctor.py --heal
+```
+
+*(Windows'ta `python doctor.py --test` veya `py -3 doctor.py --test`)*
+
+---
+
+## Örnek Kullanım İstemleri
+
+Kurulumdan sonra Antigravity veya Codex içinde doğrudan doğal dille kullanabilirsiniz:
+
+- *"Hafta sonu için hava durumuna göre 2 günlük bir plan çıkar ve notlarıma kaydet."*
+- *"Şu 3 dizüstü bilgisayarı güncel fiyatları, pil ömrü ve kullanıcı yorumlarıyla karşılaştırıp kaynaklı özet çıkar."*
+- *"İndirilenler klasörümü incele, dosya türlerine göre nasıl düzenleyebileceğimizi ve kopya dosyaları göster."*
+- *"Bu uzun PDF'i özetle ve 6 slaytlık temiz bir sunum taslağına dönüştür."*
+- *"Bu küçük Python betiğindeki hatayı bul, düzelt ve temel bir test ekleyip çalıştır."*
+- *"Bulut depolama ve yerel yedekleme arasındaki farkları teknik jargona boğmadan anlat; benim için hangisi mantıklı?"*
+
+---
+
+## Kişisel Veriler Nerede Tutulur?
+
+Tüm kişisel notlar, görevler ve harcama kayıtları kendi bilgisayarınızda `~/.luma-life/luma.db` dosyasında yerel SQLite veritabanı olarak saklanır; harici bir sunucuya veya bulut veritabanına gönderilmez. (AI asistanınızla paylaştığınız içerikler kullandığınız AI uygulamasının kendi gizlilik kurallarına tabidir.)
+
+## Codex görev seçimi
+
+Bu Mac'teki kullanıcı kurallarının kopyası templates/codex-routing.md içindedir. Yeni makinede ~/.codex/AGENTS.md ile birleştir. install.sh kullanıcı kurallarını değiştirmez. Kaldırırken ilgili bölümü ayrıca sil.
+
+Python kodunu denetlemek için isteğe bağlı olarak Ruff kurabilirsiniz.
+
+```sh
+python3 -m pip install --no-deps --only-binary=:all: --target "$HOME/.luma-life/tools/ruff-0.17.8" ruff==0.17.8
+```
+
+## Ortak proje araçları
+
+macOS'ta Chrome ve Arial ile test edildi. Ek ortamı yeni bilgisayarda kurmak için Luma kökünde çalıştır.
+
+```sh
+bash install.sh codex
+python3 -m venv ~/.luma-life/tools/suite
+~/.luma-life/tools/suite/bin/python -m pip install -r luma-build/scripts/suite-requirements.txt
+python3 doctor.py --test
+```
+
+Komutları ilgili projenin kökünde kullan. Girdileri kendi dosyalarınla değiştir. Görsel test için yan etkisiz yerel test sunucusu ve yeni çıktı dizini gerekir. Harici kaynaklar engellenir. PDF için LUMA_FONT ile Türkçe destekleyen bir TTF seçilebilir.
+
+```sh
+tool="$HOME/.luma-life/bin/luma-suite"
+"$tool" quality kaynak.xlsx --key id --required fiyat
+"$tool" visual once http://127.0.0.1:8080/
+"$tool" visual sonra http://127.0.0.1:8080/ --baseline once
+"$tool" report ozet.csv raporlar
+"$tool" performance ornek.db 'SELECT * FROM orders WHERE id=1'
+"$tool" timings kayit.har /api/orders
+"$tool" memory
+"$tool" backup src/app.js
+"$tool" restore KIMLIK
+```
+
+Yedek ve geri yükleme varsayılan olarak önizlemedir. Yazmak için --apply gerekir. Yalnız seçili kaynak dosyaları desteklenir. Notlar ve yedekler ~/.luma-life/projects altında mutlak dizin yoluna göre ayrılır. Taşınan projeye otomatik aktarılmaz. Şifrelenmez ve kendiliğinden silinmez. Hafızaya yazmak için memory --save kullanılır.
+
+Açık kaynak bağımlılıkları paket dağıtımlarından kurulur. Görsel kontroller [Playwright](https://github.com/microsoft/playwright-python) ve [Pillow](https://github.com/python-pillow/Pillow), raporlar [python-pptx](https://github.com/scanny/python-pptx), openpyxl ve ReportLab kullanır.
+
+## Luma Core (macOS)
+
+Önce normal Luma kurulumunu çalıştır. Yerel zamanlayıcı ve günlük otomatik yedekler için `bash install.sh --core --dry-run` ile önizle, ardından `bash install.sh --core` çalıştır. Kişisel eklentilerini Git dışında `~/.luma-life/extensions/` altında tutabilirsin. Ayrıntılar [Core rehberinde](luma-core/README.md).
