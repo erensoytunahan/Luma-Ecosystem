@@ -993,6 +993,30 @@ def cmd_vault(args: argparse.Namespace) -> int:
     raise ValueError(f"Unknown vault action: {action}")
 
 
+def cmd_pulse(args: argparse.Namespace) -> int:
+    action = args.pulse_action
+    if action == "close":
+        res = luma_vault.pulse_close(
+            project=args.project or "",
+            title=args.title or "",
+            blockers=args.blockers or "",
+            next_steps=args.next or "",
+            sync_plans=not args.no_sync,
+        )
+        h = res["handoff"]
+        cnt = res["summary_counts"]
+        print(f"[OK] Pulse closed — Handoff #{h['id']}: {h['title']}")
+        print(
+            f"     Aggregated: tasks={cnt['completed_tasks']} | plans={cnt['active_plans']} | memories={cnt['recent_memories']} | gate={'yes' if cnt['has_gate_receipt'] else 'no'}"
+        )
+        if res.get("vault_note"):
+            print(f"     Vault note: {res['vault_note']['rel_path']}")
+        if not args.no_sync:
+            print(f"     Plans synced: {res['synced_plans']['synced_count']}")
+        return 0
+    raise ValueError(f"Unknown pulse action: {action}")
+
+
 def cmd_mcp_config(_args: argparse.Namespace) -> int:
     mcp_script = str((Path(__file__).resolve().parent / "luma_mcp.py").resolve())
     cfg = {"mcpServers": {"luma": {"command": "python3", "args": [mcp_script]}}}
@@ -1350,6 +1374,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_bs.add_argument("--project", default="")
     p_bs.add_argument("--since-revision", type=int, default=None)
     p_bs.set_defaults(func=cmd_bootstrap)
+
+    p_pulse = sub.add_parser("pulse", help="One-click session pulse & auto-handoff")
+    pu_sub = p_pulse.add_subparsers(dest="pulse_action", required=True)
+    pu_c = pu_sub.add_parser("close", help="Aggregate today's tasks, plans, memories & gate receipt into a Handoff + Vault note")
+    pu_c.add_argument("--project", default="")
+    pu_c.add_argument("--title", default="")
+    pu_c.add_argument("--next", default="")
+    pu_c.add_argument("--blockers", default="")
+    pu_c.add_argument("--no-sync", action="store_true", help="Skip syncing plans to vault/plans/")
+    p_pulse.set_defaults(func=cmd_pulse)
 
     p_mcp = sub.add_parser("mcp-config", help="Print MCP server config JSON for AI clients")
     p_mcp.set_defaults(func=cmd_mcp_config)

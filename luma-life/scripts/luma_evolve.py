@@ -462,6 +462,98 @@ def preview_upgrades(profile: dict[str, Any], db_file: Path) -> list[dict[str, A
             })
             existing_slugs.add("focus-triage-rule")
 
+        # Closed-loop real-life evolution signals (strictly read-only)
+        try:
+            with sqlite3.connect(str(db_file), timeout=5.0) as conn:
+                blocker_count = int(
+                    conn.execute(
+                        "SELECT COUNT(*) FROM handoffs WHERE TRIM(COALESCE(blockers, '')) != ''"
+                    ).fetchone()[0]
+                )
+        except sqlite3.Error:
+            blocker_count = 0
+        if blocker_count >= 2 and "blocker-unblock-checklist" not in existing_slugs:
+            candidates.append({
+                "slug": "blocker-unblock-checklist",
+                "title": "Blocker Unblock Checklist",
+                "domain": domain,
+                "kind": "rule",
+                "summary": f"Detected {blocker_count} handoffs with blockers; apply a 3-step unblock ritual.",
+                "rationale": "Derived locally from recurring handoff blockers (zero data leaves device).",
+                "body": (
+                    "# Blocker Unblock Checklist\n\n"
+                    "When a session ends with a blocker:\n"
+                    "1. Name the single smallest question or missing input blocking progress.\n"
+                    "2. Time-box one reversible experiment (<= 15 min) or pivot to the next unblocked milestone.\n"
+                    "3. Record the decision in Luma Memory (`anti_loop` / `lesson`) once resolved.\n"
+                ),
+            })
+            existing_slugs.add("blocker-unblock-checklist")
+
+        try:
+            week_ago = (dt.date.today() - dt.timedelta(days=7)).isoformat()
+            with sqlite3.connect(str(db_file), timeout=5.0) as conn:
+                in_prog_count = int(
+                    conn.execute("SELECT COUNT(*) FROM milestones WHERE status = 'in_progress'").fetchone()[0]
+                )
+                stalled_7d = int(
+                    conn.execute(
+                        "SELECT COUNT(*) FROM milestones WHERE status = 'in_progress' AND created_at != '' AND created_at < ?",
+                        (week_ago,),
+                    ).fetchone()[0]
+                )
+        except sqlite3.Error:
+            in_prog_count, stalled_7d = 0, 0
+        if (in_prog_count >= 2 or stalled_7d >= 1) and "milestone-slicing-guide" not in existing_slugs:
+            candidates.append({
+                "slug": "milestone-slicing-guide",
+                "title": "Milestone Slicing Guide",
+                "domain": domain,
+                "kind": "template",
+                "summary": f"Detected {in_prog_count} active / {stalled_7d} older in-progress milestone(s); slice into 1-session wins.",
+                "rationale": "Derived locally from milestone progress timestamps (zero data leaves device).",
+                "body": (
+                    "# Milestone Slicing Guide\n\n"
+                    "When a milestone stays `in_progress` too long:\n"
+                    "1. Split it into 2-3 shippable sub-tasks that each finish in one short session.\n"
+                    "2. Keep only ONE milestone `in_progress` per project at a time.\n"
+                    "3. Promote the next concrete step with `milestone-to-task` before ending the session.\n"
+                ),
+            })
+            existing_slugs.add("milestone-slicing-guide")
+
+        try:
+            with sqlite3.connect(str(db_file), timeout=5.0) as conn:
+                anti_loops = int(
+                    conn.execute(
+                        "SELECT COUNT(*) FROM memories WHERE archived = 0 AND kind = 'anti_loop'"
+                    ).fetchone()[0]
+                )
+                failed_gates = int(
+                    conn.execute(
+                        "SELECT COUNT(*) FROM gate_receipts WHERE UPPER(verdict) != 'PASS'"
+                    ).fetchone()[0]
+                )
+        except sqlite3.Error:
+            anti_loops, failed_gates = 0, 0
+        if (anti_loops >= 2 or failed_gates >= 1) and "preflight-guard-rule" not in existing_slugs:
+            candidates.append({
+                "slug": "preflight-guard-rule",
+                "title": "Preflight Guard Rule",
+                "domain": domain,
+                "kind": "rule",
+                "summary": f"Detected {anti_loops} anti-loop lesson(s) and {failed_gates} non-PASS gate receipt(s).",
+                "rationale": "Derived locally from memory lessons and gate verification history (zero data leaves device).",
+                "body": (
+                    "# Preflight Guard Rule\n\n"
+                    "Before committing or closing a session:\n"
+                    "1. Check `luma_bootstrap` anti-loop lessons for the active project.\n"
+                    "2. Run `luma-gate scan .` and fix any findings before shipping.\n"
+                    "3. Close with `luma-life pulse close` so the next session resumes cleanly.\n"
+                ),
+            })
+            existing_slugs.add("preflight-guard-rule")
+
     return candidates
 
 

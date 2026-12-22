@@ -75,11 +75,15 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall
 
 ## Kişiselleştirme, Kişisel Ar-Ge ve Güncelleme
 
-- **Canlı Yerel Uygulama (`luma-life app`):** Statik HTML yerine sadece kendi bilgisayarınızda (`127.0.0.1`, CSRF korumalı) çalışan etkileşimli arayüz — tarayıcıdan görev ekle/tikle, not al, bütçe gir, profilini değiştir ve Geliştirme Kutusunu tek tıkla yönet.
+- **Canlı Yerel Uygulama (`luma-life app`):** Statik HTML yerine sadece kendi bilgisayarınızda (`127.0.0.1`, CSRF korumalı) çalışan etkileşimli arayüz — tarayıcıdan görev ekle/tikle, not al, bütçe gir, **tıklanabilir Mini-Obsidian okuyucu/düzenleyici**, tek tıkla **Oturumu Kapat (Pulse)** ve Geliştirme Kutusunu yönet.
   ```bash
   luma-life app
   ```
-- **Oturum Devir Notu (`luma-life handoff`) & Obsidian Uyumlu Vault (`luma-life vault`):** Uzun sohbeti kapatıp kotadan tasarruf etmek için devir notu al (`done`/`next`/`blockers`); `~/.luma-life/vault/` klasörünü doğrudan **Obsidian** ile açıp `[[WikiLinks]]`, `#tags`, **backlink** ve canlı uygulamadaki SVG bilgi grafiğini kullan.
+- **Tek Tıkla Oturum Kapatma (`luma-life pulse close`):** Günün tamamlanan görevlerini, aktif plan/milestone ilerlemesini, son karar/ders kayıtlarını ve son `luma-gate` sonucunu tek bir devir notuna toplayıp Obsidian vault'una yansıtır ve planları eşitler.
+  ```bash
+  luma-life pulse close --project Atlas
+  ```
+- **Oturum Devir Notu (`luma-life handoff`) & Obsidian Uyumlu Vault (`luma-life vault`):** Uzun sohbeti kapatıp kotadan tasarruf etmek için devir notu al (`done`/`next`/`blockers`); `~/.luma-life/vault/` klasörünü doğrudan **Obsidian** ile açıp `[[WikiLinks]]`, `#tags`, **backlink** ve canlı uygulamadaki tıklanabilir SVG bilgi grafiğini kullan.
   ```bash
   luma-life handoff create "Sprint sonu" --project Atlas --done "API tamam" --next "Test ekle"
   luma-life vault add "Mimari" "Bkz. [[Atlas]] #design" --project Atlas

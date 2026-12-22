@@ -177,10 +177,11 @@ def render_app_html(csrf_token: str) -> str:
   .card {{ background:var(--card); border:1px solid var(--border); border-radius:14px; padding:17px; margin-bottom:16px; }}
   .card h2 {{ margin:0 0 11px; font-size:1.03rem; display:flex; justify-content:space-between; align-items:center; gap:8px; }}
   form.row {{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:11px; }}
-  input, select {{
+  input, select, textarea {{
     font:inherit; background:var(--surface); color:var(--text); border:1px solid var(--border);
     border-radius:8px; padding:7px 10px; font-size:0.86rem;
   }}
+  textarea {{ width:100%; min-height:110px; resize:vertical; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }}
   input.grow {{ flex:1; min-width:140px; }}
   ul.list {{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }}
   li.item {{ display:flex; align-items:center; gap:8px; padding:9px 11px; border:1px solid var(--border); border-radius:10px; flex-wrap:wrap; }}
@@ -214,6 +215,7 @@ def render_app_html(csrf_token: str) -> str:
       <div class="sub" id="hdr-sub">Local Workspace</div>
     </div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button class="btn ok" id="btn-pulse">Close Session</button>
       <button class="btn ghost" id="btn-analyze">Analyze &amp; Evolve</button>
       <button class="btn ghost" id="btn-theme">Theme</button>
     </div>
@@ -305,6 +307,7 @@ def render_app_html(csrf_token: str) -> str:
           <button class="btn" type="submit">Save Note</button>
         </form>
         <div id="vault-graph-wrap" style="margin-bottom:10px"></div>
+        <div id="vault-reader" style="margin:10px 0;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface)" hidden></div>
         <ul class="list" id="vault-list"></ul>
       </section>
 
@@ -432,6 +435,7 @@ function render() {{
   document.getElementById('hdr-title').textContent = en ? 'Luma OS — Local Workspace' : 'Luma OS — Yerel Çalışma Alanı';
   document.getElementById('hdr-sub').textContent = `${{STATE.today}} • ${{STATE.month}} • 127.0.0.1 • ${{STATE.search_mode}}`;
   document.getElementById('search-mode-pill').textContent = `engine: ${{STATE.search_mode}}`;
+  document.getElementById('btn-pulse').textContent = en ? 'Close Session' : 'Oturumu Kapat';
   document.getElementById('btn-analyze').textContent = en ? 'Analyze & Evolve' : 'Analiz Et & Geliştir';
   document.getElementById('h-tasks').textContent = en ? 'Tasks' : 'Görevler';
   document.getElementById('h-memory').textContent = en ? 'Memory Bank (FTS5)' : 'Hafıza Bankası (FTS5)';
@@ -548,6 +552,9 @@ function render() {{
       dot.setAttribute('cy', String(p.y));
       dot.setAttribute('r', n.exists ? '6' : '4');
       dot.setAttribute('fill', n.exists ? '#34d399' : '#94a3b8');
+      dot.setAttribute('data-open-note', String(n.id));
+      dot.setAttribute('data-note-title', String(n.title || n.id));
+      dot.setAttribute('style', 'cursor:pointer');
       svg.appendChild(dot);
       const lbl = document.createElementNS(ns, 'text');
       lbl.setAttribute('x', String(p.x));
@@ -555,6 +562,9 @@ function render() {{
       lbl.setAttribute('text-anchor', 'middle');
       lbl.setAttribute('fill', '#94a3b8');
       lbl.setAttribute('font-size', '9');
+      lbl.setAttribute('data-open-note', String(n.id));
+      lbl.setAttribute('data-note-title', String(n.title || n.id));
+      lbl.setAttribute('style', 'cursor:pointer');
       lbl.textContent = String(n.title || n.id).slice(0, 14);
       svg.appendChild(lbl);
     }});
@@ -571,6 +581,7 @@ function render() {{
         mk('strong', {{}}, vn.title),
         mk('div', {{ className: 'sub' }}, `${{vn.rel_path}} • links:${{(vn.links || []).length}} • backlinks:${{vn.backlink_count || 0}}`),
       ),
+      mk('button', {{ className: 'btn ghost sm', dataset: {{ openNote: vn.rel_path, noteTitle: vn.title }} }}, en ? 'Open' : 'Aç'),
     )
   ) : [mk('li', {{ className: 'empty' }}, en ? 'Vault is empty. Add a note with [[WikiLinks]].' : 'Vault boş. [[WikiLinks]] ile not ekle.')]));
 
@@ -645,19 +656,84 @@ document.getElementById('btn-search').onclick = async () => {{
   }} catch (err) {{ showToast(err.message); }}
 }};
 document.getElementById('btn-clear-search').onclick = () => {{ document.getElementById('search-card').hidden = true; }};
+async function openVaultNote(ref, fallbackTitle = '') {{
+  const reader = document.getElementById('vault-reader');
+  const en = STATE && STATE.profile && STATE.profile.language === 'en';
+  try {{
+    const data = await api('/api/vault/read?ref=' + encodeURIComponent(ref));
+    const n = data.note || data;
+    const closeBtn = mk('button', {{ className: 'btn ghost sm', type: 'button' }}, en ? 'Close' : 'Kapat');
+    closeBtn.onclick = () => {{ reader.hidden = true; }};
+    const header = mk('div', {{ style: 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap' }},
+      mk('div', {{ style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }},
+        mk('span', {{ className: 'badge b-ok' }}, n.folder || 'root'),
+        mk('strong', {{}}, n.title),
+      ),
+      closeBtn,
+    );
+    const tagRow = (n.tags || []).length
+      ? mk('div', {{ style: 'margin-bottom:8px' }}, ...n.tags.map(tg => mk('span', {{ className: 'pill' }}, '#' + tg)))
+      : null;
+    const linkRow = (n.links || []).length
+      ? mk('div', {{ style: 'margin-bottom:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center' }},
+          mk('span', {{ className: 'sub' }}, en ? 'Links:' : 'Bağlantılar:'),
+          ...n.links.map(lk => mk('button', {{ className: 'btn ghost sm', type: 'button', dataset: {{ openNote: lk, noteTitle: lk }} }}, `[[${{lk}}]]`)),
+        )
+      : null;
+    const backRow = (n.backlinks || []).length
+      ? mk('div', {{ style: 'margin-bottom:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center' }},
+          mk('span', {{ className: 'sub' }}, en ? 'Backlinks:' : 'Geri bağlantılar:'),
+          ...n.backlinks.map(bl => mk('button', {{ className: 'btn ghost sm', type: 'button', dataset: {{ openNote: bl.rel_path, noteTitle: bl.title }} }}, bl.title)),
+        )
+      : null;
+    const area = mk('textarea', {{ id: 'vr-body' }});
+    area.value = n.body || '';
+    const saveBtn = mk('button', {{ className: 'btn ok sm', type: 'button' }}, en ? 'Save Changes' : 'Değişiklikleri Kaydet');
+    saveBtn.onclick = async () => {{
+      try {{
+        await api('/api/vault/add', {{
+          title: n.title,
+          slug: n.slug,
+          folder: n.folder || '',
+          tags: n.tags || [],
+          project: n.project || ACTIVE_PROJECT,
+          body: area.value,
+        }});
+        showToast(en ? 'Vault note updated.' : 'Vault notu güncellendi.');
+        await refresh();
+        await openVaultNote(n.rel_path || n.slug, n.title);
+      }} catch (err) {{ showToast(err.message); }}
+    }};
+    reader.replaceChildren(
+      header,
+      tagRow,
+      linkRow,
+      backRow,
+      area,
+      mk('div', {{ style: 'display:flex;justify-content:flex-end;margin-top:8px' }}, saveBtn),
+    );
+    reader.hidden = false;
+  }} catch (_err) {{
+    document.getElementById('vt-title').value = fallbackTitle || ref;
+    document.getElementById('vt-body').focus();
+    showToast(en ? 'Note does not exist yet — pre-filled title to create it.' : 'Not henüz yok — oluşturmak için başlık dolduruldu.');
+  }}
+}}
 document.addEventListener('click', async (ev) => {{
   const t = ev.target;
+  const openEl = t && t.closest ? t.closest('[data-open-note]') : null;
   try {{
-    if (t.dataset.done) {{ await api('/api/tasks/done', {{ id: Number(t.dataset.done) }}); await refresh(); }}
-    else if (t.dataset.rmTask) {{ await api('/api/tasks/remove', {{ id: Number(t.dataset.rmTask) }}); await refresh(); }}
-    else if (t.dataset.rmNote) {{ await api('/api/notes/remove', {{ id: Number(t.dataset.rmNote) }}); await refresh(); }}
-    else if (t.dataset.archMem) {{ await api('/api/memories/archive', {{ id: Number(t.dataset.archMem) }}); await refresh(); }}
-    else if (t.dataset.msId) {{ await api('/api/plans/milestone/status', {{ milestone_id: Number(t.dataset.msId), status: t.dataset.msNext }}); await refresh(); }}
-    else if (t.dataset.msTask) {{ await api('/api/plans/milestone/to-task', {{ milestone_id: Number(t.dataset.msTask) }}); showToast('Milestone added to tasks.'); await refresh(); }}
-    else if (t.dataset.apply) {{ await api('/api/evolve/apply', {{ id: t.dataset.apply }}); showToast('Applied + snapshot saved.'); await refresh(); }}
-    else if (t.dataset.reject) {{ await api('/api/evolve/reject', {{ id: t.dataset.reject }}); await refresh(); }}
-    else if (t.dataset.rollback) {{ await api('/api/evolve/rollback', {{ snapshot_id: t.dataset.rollback }}); showToast('Rolled back.'); await refresh(); }}
-    else if (t.dataset.copy) {{ copyText(t.dataset.copy); }}
+    if (openEl) {{ await openVaultNote(openEl.getAttribute('data-open-note'), openEl.getAttribute('data-note-title') || ''); }}
+    else if (t.dataset && t.dataset.done) {{ await api('/api/tasks/done', {{ id: Number(t.dataset.done) }}); await refresh(); }}
+    else if (t.dataset && t.dataset.rmTask) {{ await api('/api/tasks/remove', {{ id: Number(t.dataset.rmTask) }}); await refresh(); }}
+    else if (t.dataset && t.dataset.rmNote) {{ await api('/api/notes/remove', {{ id: Number(t.dataset.rmNote) }}); await refresh(); }}
+    else if (t.dataset && t.dataset.archMem) {{ await api('/api/memories/archive', {{ id: Number(t.dataset.archMem) }}); await refresh(); }}
+    else if (t.dataset && t.dataset.msId) {{ await api('/api/plans/milestone/status', {{ milestone_id: Number(t.dataset.msId), status: t.dataset.msNext }}); await refresh(); }}
+    else if (t.dataset && t.dataset.msTask) {{ await api('/api/plans/milestone/to-task', {{ milestone_id: Number(t.dataset.msTask) }}); showToast('Milestone added to tasks.'); await refresh(); }}
+    else if (t.dataset && t.dataset.apply) {{ await api('/api/evolve/apply', {{ id: t.dataset.apply }}); showToast('Applied + snapshot saved.'); await refresh(); }}
+    else if (t.dataset && t.dataset.reject) {{ await api('/api/evolve/reject', {{ id: t.dataset.reject }}); await refresh(); }}
+    else if (t.dataset && t.dataset.rollback) {{ await api('/api/evolve/rollback', {{ snapshot_id: t.dataset.rollback }}); showToast('Rolled back.'); await refresh(); }}
+    else if (t.dataset && t.dataset.copy) {{ copyText(t.dataset.copy); }}
   }} catch (err) {{ showToast(err.message); }}
 }});
 document.getElementById('f-task').onsubmit = async (e) => {{
@@ -770,6 +846,14 @@ document.getElementById('f-gate').onsubmit = async (e) => {{
     document.getElementById('gate-out').textContent = `${{res.passed ? 'PASS' : 'FAIL'}} • Score ${{res.score}}/100 • ${{res.scanned_files}} files • ${{res.findings.length}} findings`;
   }} catch (err) {{ showToast(err.message); }}
 }};
+document.getElementById('btn-pulse').onclick = async () => {{
+  try {{
+    const res = await api('/api/pulse/close', {{ project: ACTIVE_PROJECT }});
+    const h = res.handoff || {{}};
+    showToast(`Pulse closed — Handoff #${{h.id || ''}} saved to Vault.`);
+    await refresh();
+  }} catch (err) {{ showToast(err.message); }}
+}};
 document.getElementById('btn-analyze').onclick = async () => {{
   try {{
     const res = await api('/api/evolve/analyze', {{}});
@@ -878,6 +962,14 @@ def create_server(port: int = 0) -> tuple[ThreadingHTTPServer, str, str]:
                 if path == "/api/search":
                     q = (qs.get("q") or [""])[0]
                     self._send_json(luma_memory.search_all(q, project=proj))
+                    return
+                if path == "/api/vault/read":
+                    ref = (qs.get("ref") or [""])[0]
+                    try:
+                        note = luma_vault.read_vault_note(ref)
+                        self._send_json({"ok": True, "note": note})
+                    except ValueError as exc:
+                        self._send_json({"error": str(exc)}, 400)
                     return
             self._send_json({"error": "Not found"}, 404)
 
@@ -1037,8 +1129,20 @@ def create_server(port: int = 0) -> tuple[ThreadingHTTPServer, str, str]:
                         folder=str(body.get("folder", "")),
                         tags=[str(t) for t in (body.get("tags") or [])],
                         project=str(body.get("project", "")),
+                        slug=str(body.get("slug", "")),
                     )
                     self._send_json({"ok": True, "note": note})
+                    return
+
+                if path == "/api/pulse/close":
+                    res = luma_vault.pulse_close(
+                        project=str(body.get("project", "")),
+                        title=str(body.get("title", "")),
+                        blockers=str(body.get("blockers", "")),
+                        next_steps=str(body.get("next_steps", "")),
+                        sync_plans=bool(body.get("sync_plans", True)),
+                    )
+                    self._send_json({"ok": True, **res})
                     return
 
                 if path == "/api/vault/sync":

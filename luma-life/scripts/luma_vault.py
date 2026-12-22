@@ -405,3 +405,107 @@ def sync_plans_to_vault() -> dict[str, Any]:
         )
         synced.append(note["rel_path"])
     return {"synced_count": len(synced), "files": synced, "vault_path": str(vault_dir())}
+
+
+def pulse_close(
+    *,
+    project: str = "",
+    title: str = "",
+    blockers: str = "",
+    next_steps: str = "",
+    sync_plans: bool = True,
+) -> dict[str, Any]:
+    """One-click session close: aggregate tasks, plans, memories & gate receipt into a Handoff + Vault note."""
+    proj = project.strip()
+    today = dt.date.today().isoformat()
+
+    conn = luma_memory.get_conn()
+    try:
+        if proj:
+            done_rows = conn.execute(
+                "SELECT id, title, completed_at FROM tasks WHERE done = 1 AND project = ? AND completed_at >= ? ORDER BY completed_at DESC LIMIT 10",
+                (proj, today),
+            ).fetchall()
+            if not done_rows:
+                done_rows = conn.execute(
+                    "SELECT id, title, completed_at FROM tasks WHERE done = 1 AND project = ? ORDER BY completed_at DESC, id DESC LIMIT 5",
+                    (proj,),
+                ).fetchall()
+            mem_rows = conn.execute(
+                """
+                SELECT kind, title, content FROM memories
+                WHERE archived = 0 AND project = ? AND kind IN ('decision', 'lesson', 'anti_loop')
+                ORDER BY id DESC LIMIT 5
+                """,
+                (proj,),
+            ).fetchall()
+        else:
+            done_rows = conn.execute(
+                "SELECT id, title, completed_at FROM tasks WHERE done = 1 AND completed_at >= ? ORDER BY completed_at DESC LIMIT 10",
+                (today,),
+            ).fetchall()
+            if not done_rows:
+                done_rows = conn.execute(
+                    "SELECT id, title, completed_at FROM tasks WHERE done = 1 ORDER BY completed_at DESC, id DESC LIMIT 5"
+                ).fetchall()
+            mem_rows = conn.execute(
+                """
+                SELECT kind, title, content FROM memories
+                WHERE archived = 0 AND kind IN ('decision', 'lesson', 'anti_loop')
+                ORDER BY id DESC LIMIT 5
+                """
+            ).fetchall()
+    finally:
+        conn.close()
+
+    active_plans = luma_plans.list_plans(project=proj, status="active", limit=5)
+    gate = luma_memory.latest_gate_receipt(proj)
+
+    done_lines: list[str] = []
+    if done_rows:
+        for r in done_rows:
+            done_lines.append(f"- [x] #{r['id']} {r['title']}")
+    else:
+        done_lines.append("- No completed tasks recorded in this pulse.")
+
+    next_lines: list[str] = []
+    if next_steps.strip():
+        next_lines.append(next_steps.strip())
+    for p in active_plans:
+        prog = p.get("progress") or {"done": 0, "total": 0}
+        done_lines.append(f"- Plan: [[{p['title']}]] ({prog['done']}/{prog['total']})")
+        for m in p.get("milestones") or []:
+            if m.get("status") in ("in_progress", "pending"):
+                next_lines.append(f"- {m.get('code', 'M?')} {m.get('title', '')} ({m.get('status')}) — {p['title']}")
+                break
+
+    dec_lines: list[str] = []
+    for m in mem_rows:
+        dec_lines.append(f"- [{m['kind']}] {m['title']}: {str(m['content'])[:120]}")
+    if gate:
+        verdict = gate.get("verdict", "UNKNOWN")
+        score = gate.get("score", 0)
+        dec_lines.append(f"- [gate] {verdict} (score={score}/100)")
+
+    final_title = title.strip() or f"Session Pulse — {proj or 'workspace'} ({today})"
+    res = create_handoff(
+        title=final_title,
+        project=proj,
+        done_summary="\n".join(done_lines),
+        next_steps="\n".join(next_lines) or "—",
+        blockers=blockers.strip(),
+        decisions="\n".join(dec_lines) or "—",
+        write_to_vault=True,
+    )
+    synced = sync_plans_to_vault() if sync_plans else {"synced_count": 0, "files": [], "vault_path": str(vault_dir())}
+    return {
+        "handoff": res["handoff"],
+        "vault_note": res["vault_note"],
+        "synced_plans": synced,
+        "summary_counts": {
+            "completed_tasks": len(done_rows),
+            "active_plans": len(active_plans),
+            "recent_memories": len(mem_rows),
+            "has_gate_receipt": bool(gate),
+        },
+    }

@@ -59,11 +59,15 @@ python3 doctor.py --heal
 
 ## Adaptive Profile, Safe R&D & Updates
 
-- **Live Local Web App (`luma-life app`):** An interactive local-only workspace (`127.0.0.1`, CSRF-protected, strict CSP) where you add/complete tasks, save notes, track expenses, switch TR/EN profile settings, and manage upgrades without touching the terminal.
+- **Live Local Web App (`luma-life app`):** An interactive local-only workspace (`127.0.0.1`, CSRF-protected, strict CSP) with tasks, notes, expenses, TR/EN profile settings, **clickable Mini-Obsidian note reader/editor**, one-click **Close Session (Pulse)**, and upgrade inbox.
   ```bash
   luma-life app
   ```
-- **Session Handoff Notes (`luma-life handoff`) & Obsidian-Compatible Vault (`luma-life vault`):** Save structured handoffs (`done`/`next`/`blockers`) so you can close long chats to save quota and resume cleanly via `luma_bootstrap`. Open `~/.luma-life/vault/` directly in **Obsidian** for YAML frontmatter, `[[WikiLinks]]`, `#tags`, automatic backlinks, and the built-in SVG knowledge graph.
+- **One-Click Session Pulse (`luma-life pulse close`):** Aggregates today's completed tasks, active plan/milestone progress, recent decisions/lessons, and latest `luma-gate` receipt into a structured Handoff Note mirrored to your Obsidian vault and syncs plans.
+  ```bash
+  luma-life pulse close --project Atlas
+  ```
+- **Session Handoff Notes (`luma-life handoff`) & Obsidian-Compatible Vault (`luma-life vault`):** Save structured handoffs (`done`/`next`/`blockers`) so you can close long chats to save quota and resume cleanly via `luma_bootstrap`. Open `~/.luma-life/vault/` directly in **Obsidian** for YAML frontmatter, `[[WikiLinks]]`, `#tags`, automatic backlinks, and the built-in clickable SVG knowledge graph.
   ```bash
   luma-life handoff create "End of sprint" --project Atlas --done "API done" --next "Add tests"
   luma-life vault add "Architecture" "See [[Atlas]] #design" --project Atlas

@@ -33,7 +33,7 @@ import luma_profile  # noqa: E402
 import luma_vault  # noqa: E402
 
 PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "luma-mcp", "version": "3.2.0"}
+SERVER_INFO = {"name": "luma-mcp", "version": "3.3.0"}
 
 TOOLS: list[dict[str, Any]] = [
     {
@@ -214,6 +214,20 @@ TOOLS: list[dict[str, Any]] = [
                 "tag": {"type": "string"},
             },
             "required": ["action"],
+        },
+    },
+    {
+        "name": "luma_pulse_close",
+        "description": "One-click session close: aggregates completed tasks, active plan progress, recent decisions/lessons, and latest gate receipt into a Handoff Note mirrored to the Obsidian vault and optionally syncs plans.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project": {"type": "string"},
+                "title": {"type": "string"},
+                "blockers": {"type": "string"},
+                "next_steps": {"type": "string"},
+                "sync_plans": {"type": "boolean"},
+            },
         },
     },
 ]
@@ -486,6 +500,17 @@ def _call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
                 return _ok_tool(luma_vault.sync_plans_to_vault())
             return _err_tool(f"Unknown vault action: {action}")
 
+        if name == "luma_pulse_close":
+            return _ok_tool(
+                luma_vault.pulse_close(
+                    project=str(args.get("project", "")),
+                    title=str(args.get("title", "")),
+                    blockers=str(args.get("blockers", "")),
+                    next_steps=str(args.get("next_steps", "")),
+                    sync_plans=bool(args.get("sync_plans", True)),
+                )
+            )
+
         return _err_tool(f"Unknown tool: {name}")
     except (KeyError, ValueError, TypeError) as exc:
         return _err_tool(str(exc))
@@ -567,7 +592,7 @@ def main() -> int:
     except (AttributeError, OSError):
         pass
 
-    _log("Starting Luma STDIO MCP server v3.0.0")
+    _log("Starting Luma STDIO MCP server v3.3.0")
     for raw_line in sys.stdin:
         line = raw_line.strip()
         if not line:
