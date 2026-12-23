@@ -1,7 +1,7 @@
 {
   "name": "luma-desk",
   "displayName": "Luma Desk",
-  "version": "3.6.0",
+  "version": "3.6.1",
   "description": "Desktop and app productivity assistant covering file organization, PDF/Excel documents, troubleshooting, personal automation scripts, and creative writing or presentations.",
   "author": "avci (avcomr)",
   "lineage": {

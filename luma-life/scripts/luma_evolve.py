@@ -17,6 +17,7 @@ import shutil
 import sqlite3
 import tempfile
 import zipfile
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -221,7 +222,7 @@ def create_snapshot(label: str = "auto") -> dict[str, Any]:
             db_file = base / "luma.db"
             if db_file.is_file() and not db_file.is_symlink():
                 db_copy = tmp / "luma.db"
-                with sqlite3.connect(str(db_file)) as src, sqlite3.connect(str(db_copy)) as dst:
+                with closing(sqlite3.connect(str(db_file))) as src, closing(sqlite3.connect(str(db_copy))) as dst:
                     src.backup(dst)
                 zf.write(db_copy, "luma.db")
                 entries.append("luma.db")
@@ -436,7 +437,7 @@ def preview_upgrades(profile: dict[str, Any], db_file: Path) -> list[dict[str, A
     if db_file.is_file() and not db_file.is_symlink():
         try:
             today = dt.date.today().isoformat()
-            with sqlite3.connect(str(db_file), timeout=5.0) as conn:
+            with closing(sqlite3.connect(str(db_file), timeout=5.0)) as conn:
                 overdue = int(
                     conn.execute(
                         "SELECT COUNT(*) FROM tasks WHERE done = 0 AND due_date != '' AND due_date < ?",
@@ -464,7 +465,7 @@ def preview_upgrades(profile: dict[str, Any], db_file: Path) -> list[dict[str, A
 
         # Closed-loop real-life evolution signals (strictly read-only)
         try:
-            with sqlite3.connect(str(db_file), timeout=5.0) as conn:
+            with closing(sqlite3.connect(str(db_file), timeout=5.0)) as conn:
                 blocker_count = int(
                     conn.execute(
                         "SELECT COUNT(*) FROM handoffs WHERE TRIM(COALESCE(blockers, '')) != ''"
@@ -492,7 +493,7 @@ def preview_upgrades(profile: dict[str, Any], db_file: Path) -> list[dict[str, A
 
         try:
             week_ago = (dt.date.today() - dt.timedelta(days=7)).isoformat()
-            with sqlite3.connect(str(db_file), timeout=5.0) as conn:
+            with closing(sqlite3.connect(str(db_file), timeout=5.0)) as conn:
                 in_prog_count = int(
                     conn.execute("SELECT COUNT(*) FROM milestones WHERE status = 'in_progress'").fetchone()[0]
                 )
@@ -523,7 +524,7 @@ def preview_upgrades(profile: dict[str, Any], db_file: Path) -> list[dict[str, A
             existing_slugs.add("milestone-slicing-guide")
 
         try:
-            with sqlite3.connect(str(db_file), timeout=5.0) as conn:
+            with closing(sqlite3.connect(str(db_file), timeout=5.0)) as conn:
                 anti_loops = int(
                     conn.execute(
                         "SELECT COUNT(*) FROM memories WHERE archived = 0 AND kind = 'anti_loop'"
@@ -710,7 +711,7 @@ def restore_archive(zip_path: Path, *, snapshot_id: str = "") -> dict[str, Any]:
             staged_db = stage / "luma.db"
             if staged_db.is_file():
                 try:
-                    with sqlite3.connect(str(staged_db)) as check_conn:
+                    with closing(sqlite3.connect(str(staged_db))) as check_conn:
                         check = check_conn.execute("PRAGMA integrity_check").fetchone()
                         if not check or check[0] != "ok":
                             raise ValueError("Staged SQLite database failed integrity_check.")

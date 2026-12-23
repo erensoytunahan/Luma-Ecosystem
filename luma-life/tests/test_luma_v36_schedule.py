@@ -140,13 +140,14 @@ class LumaV36ScheduleTests(unittest.TestCase):
         assert spec and spec.loader
         spec.loader.exec_module(mod)
         init_res = mod.dispatch("initialize", {})
-        self.assertEqual(init_res["serverInfo"]["version"], "3.6.0")
+        expected_version = init_res["serverInfo"]["version"]
+        self.assertTrue(expected_version.startswith("3.6."))
         tools_res = mod.dispatch("tools/list", {})
         self.assertEqual(tools_res["tools"][0]["name"], "ask_qwen")
 
         for mod_name in ("luma-life", "luma-build", "luma-desk", "luma-web"):
             pj = json.loads((ROOT_DIR / mod_name / "plugin.json").read_text(encoding="utf-8"))
-            self.assertEqual(pj["version"], "3.6.0", f"{mod_name}/plugin.json version mismatch")
+            self.assertEqual(pj["version"], expected_version, f"{mod_name}/plugin.json version mismatch")
 
 
 if __name__ == "__main__":

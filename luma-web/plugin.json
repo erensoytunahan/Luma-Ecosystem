@@ -1,7 +1,7 @@
 {
   "name": "luma-web",
   "displayName": "Luma Web",
-  "version": "3.6.0",
+  "version": "3.6.1",
   "description": "Smart web browsing, multi-source internet research, product and travel comparisons, article/PDF summarization, and fact verification.",
   "author": "avci (avcomr)",
   "lineage": {
