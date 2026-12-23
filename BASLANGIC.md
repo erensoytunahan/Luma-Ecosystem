@@ -13,7 +13,7 @@ Kurulum yapıldıysa doğrudan Codex veya Antigravity’ye Türkçe yaz. Bir ör
 - **Proje** — “Atlas projesi için tasarımı test etme görevini kaydet.” Sonra “Atlas’ta nerede kaldık?” diye sor. Kayıtlar proje adına göre ayrılır.
 - **Günlük plan** — “Açık işlerimi tarihe göre sırala ve kişisel panomu aç.” Tarih kaydı kendiliğinden bildirim oluşturmaz.
 
-Pano için **Luma Pano.command** dosyasına çift tıkla veya yeni Terminal penceresinde `luma-life dashboard` yaz. Pano son oluşturma anını gösterir. Güncellemek için tekrar aç. Proje filtresi ekrandaki açık görevleri ve en yeni 12 notu süzer. Tam görev listesi ve projenin son beş notu için `luma-life project "Atlas"` kullan.
+Pano için **Luma Pano.command** dosyasına çift tıkla veya yeni Terminal penceresinde `luma-life dashboard` yaz. Canlı arayüzü (Yazı Kontrolü, Yazım Tarzım, Hazır Görev Kartları dahil) terminal açmadan başlatmak için macOS'ta **`Luma-Baslat.command`**, Windows'ta **`Luma-Baslat.bat`** dosyasına çift tıklayabilirsin. Pano son oluşturma anını gösterir. Güncellemek için tekrar aç. Proje filtresi ekrandaki açık görevleri ve en yeni 12 notu süzer. Tam görev listesi ve projenin son beş notu için `luma-life project "Atlas"` kullan.
 
 Tercihler `~/.luma-life/tercihlerim.md` içinde. Aylık bütçe limiti sen belirleyene kadar kapalıdır. Proje dizinini taşımadan önce mevcut konumunda `bash install.sh --uninstall` çalıştır. Yeni konumda yeniden kur. Kayıtlar korunur.
 

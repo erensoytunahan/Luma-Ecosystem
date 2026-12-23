@@ -19,6 +19,7 @@ for _p in (str(_SCRIPT_DIR), str(_BUILD_SCRIPTS)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+import luma_editorial  # noqa: E402
 import luma_evolve  # noqa: E402
 import luma_friction  # noqa: E402
 import luma_gate  # noqa: E402
@@ -29,6 +30,7 @@ import luma_profile  # noqa: E402
 import luma_pack  # noqa: E402
 import luma_ui  # noqa: E402
 import luma_vault  # noqa: E402
+import luma_voice  # noqa: E402
 
 render_app_html = luma_ui.render_app_html
 
@@ -234,6 +236,14 @@ def create_server(port: int = 0) -> tuple[ThreadingHTTPServer, str, str]:
                 if path == "/api/friction/candidates":
                     proj = (qs.get("project") or [""])[0]
                     self._send_json({"ok": True, "candidates": luma_friction.list_candidates(min_sessions=2, project=proj)})
+                    return
+                if path == "/api/voice/card":
+                    style = (qs.get("style") or ["default"])[0]
+                    try:
+                        card = luma_voice.build_voice_card(style)
+                        self._send_json({"ok": True, "styles": luma_voice.list_styles(), **card})
+                    except ValueError as exc:
+                        self._send_json({"error": str(exc)}, 400)
                     return
                 if path == "/api/vault/read":
                     ref = (qs.get("ref") or [""])[0]
@@ -521,6 +531,29 @@ def create_server(port: int = 0) -> tuple[ThreadingHTTPServer, str, str]:
                 if path == "/api/evolve/reject":
                     res = luma_evolve.reject_proposal(str(body["id"]))
                     self._send_json({"ok": True, "proposal": res})
+                    return
+
+                if path == "/api/editorial/check":
+                    if "text" not in body or not isinstance(body.get("text"), str):
+                        raise ValueError("Provide inline 'text' string.")
+                    res = luma_editorial.analyze_text(
+                        body["text"],
+                        mode=str(body.get("mode") or "general"),
+                        lang=str(body.get("lang") or "auto"),
+                        voice_style=str(body.get("voice_style") or ""),
+                    )
+                    self._send_json(res)
+                    return
+
+                if path == "/api/voice/learn":
+                    if "text" not in body or not isinstance(body.get("text"), str):
+                        raise ValueError("Provide inline 'text' string.")
+                    res = luma_voice.learn_from_texts(
+                        [body["text"]],
+                        style=str(body.get("style") or "default"),
+                        lang=str(body.get("lang") or "auto"),
+                    )
+                    self._send_json(res)
                     return
 
                 if path == "/api/pulse/weekly":

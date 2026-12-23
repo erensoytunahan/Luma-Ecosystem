@@ -119,9 +119,53 @@ def render_app_html(csrf_token: str) -> str:
     <button class="tab-btn active" type="button" role="tab" data-tab="all">All</button>
     <button class="tab-btn" type="button" role="tab" data-tab="today">Today &amp; Pulse</button>
     <button class="tab-btn" type="button" role="tab" data-tab="plans">Plans</button>
-    <button class="tab-btn" type="button" role="tab" data-tab="vault">Vault &amp; Graph</button>
-    <button class="tab-btn" type="button" role="tab" data-tab="evolve">Evolve &amp; R&amp;D</button>
+    <button class="tab-btn" type="button" role="tab" data-tab="vault">Not Defterim (Vault)</button>
+    <button class="tab-btn" type="button" role="tab" data-tab="writing">Yazı &amp; Tarzım</button>
+    <button class="tab-btn" type="button" role="tab" data-tab="evolve">Gelişim Önerileri</button>
   </nav>
+
+  <section class="card" id="quick-prompts-card">
+    <h2><span>Hazır Görev Kartları — 1 Tıkla Kopyala</span></h2>
+    <div class="sub" style="margin-bottom:8px">Yapay zekâya ne yazacağını düşünme: bir karta tıkla, panoya kopyalansın ve sohbete yapıştır.</div>
+    <div id="quick-prompts-grid" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+  </section>
+
+  <section class="card" id="writing-voice-card">
+    <h2><span>Yazı Kontrolü &amp; Yazım Tarzım</span></h2>
+    <div class="sub" style="margin-bottom:10px">Metnini otomatik yeniden yazmaz; klişeleri, kaynaksız iddiaları ve kendi tarzından sapmaları satır numaralı gösterir.</div>
+    <div class="row" style="align-items:flex-start">
+      <textarea id="ed-text" class="grow" rows="4" placeholder="Kontrol etmek istediğin rapor, ödev veya yazı metnini buraya yapıştır..." style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:inherit"></textarea>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <select id="ed-mode">
+        <option value="academic">Akademik / Rapor</option>
+        <option value="general">Genel</option>
+      </select>
+      <select id="ed-voice">
+        <option value="">Tarz kıyası yok</option>
+        <option value="default">Genel tarzım (default)</option>
+        <option value="academic">Akademik tarzım (academic)</option>
+        <option value="work">İş tarzım (work)</option>
+      </select>
+      <button class="btn ok" id="btn-ed-check" type="button">Yazıyı Kontrol Et</button>
+    </div>
+    <div id="ed-results" class="sub" style="margin-top:8px"></div>
+    <hr style="border:none;border-top:1px solid var(--border);margin:14px 0">
+    <div class="sub" style="margin-bottom:8px"><strong>Yazım Tarzım:</strong> Kendi eski bir yazını yapıştır; Luma ham metni saklamadan yalnızca stil ölçülerini öğrenir.</div>
+    <div class="row" style="align-items:flex-start">
+      <textarea id="vc-sample" class="grow" rows="3" placeholder="Kendi yazdığın en az 20 kelimelik bir örnek metin yapıştır..." style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:inherit"></textarea>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <select id="vc-style">
+        <option value="default">default</option>
+        <option value="academic">academic</option>
+        <option value="work">work</option>
+      </select>
+      <button class="btn" id="btn-vc-learn" type="button">Tarzımı Öğren</button>
+      <button class="btn ghost" id="btn-vc-copy" type="button">Tarz Kartını Kopyala</button>
+    </div>
+    <pre id="vc-card-out" class="sub" style="margin:8px 0 0;white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace"></pre>
+  </section>
 
   <section class="card" id="weekly-rd-card">
     <h2><span>Weekly Auto-R&amp;D &amp; Friction Loop</span>
@@ -881,16 +925,109 @@ const applyTab = (tab) => {{
   const showAll = (t === 'all');
   const wr = document.getElementById('weekly-rd-card');
   if (wr) wr.hidden = !(showAll || t === 'evolve' || t === 'plans');
+  const wvc = document.getElementById('writing-voice-card');
+  if (wvc) wvc.hidden = !(showAll || t === 'writing');
+  const qpc = document.getElementById('quick-prompts-card');
+  if (qpc) qpc.hidden = !(showAll || t === 'writing' || t === 'today');
   if (t === 'vault') {{
     const vr = document.getElementById('vault-card') || document.querySelector('#vault-graph');
     if (vr && vr.scrollIntoView) vr.scrollIntoView({{behavior:'smooth', block:'start'}});
   }} else if (t === 'plans') {{
     const pc = document.getElementById('plans-card') || document.querySelector('#plans-list');
     if (pc && pc.scrollIntoView) pc.scrollIntoView({{behavior:'smooth', block:'start'}});
+  }} else if (t === 'writing' && wvc && wvc.scrollIntoView) {{
+    wvc.scrollIntoView({{behavior:'smooth', block:'start'}});
   }}
 }};
 document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => applyTab(b.dataset.tab));
 applyTab(localStorage.getItem('luma_active_tab') || 'all');
+
+(() => {{
+  const grid = document.getElementById('quick-prompts-grid');
+  if (!grid) return;
+  const cards = [
+    ['Sabah Özeti', 'Luma pulse open çalıştır; dünkü devir notunu, geciken görevleri ve bugünün ilk 3 adımını sade anlat.'],
+    ['Raporumu Denetle', 'Bu taslağı metni otomatik yeniden yazmadan editör gibi incele: klişeleri ve kaynaksız iddiaları satır numaralı listele.'],
+    ['Kendi Tarzımda Yaz', 'Önce luma_voice_card ile yazım tarzımı oku; ardından vereceğim notlardan benim cümle ritmime uygun bir taslak öner.'],
+    ['Sıfırdan Anlat', 'Bu konuyu teknik terim kullanmadan günlük bir benzetmeyle 5 dakikada anlat ve sonunda 3 küçük pekiştirme sorusu sor.'],
+    ['Oturumu Kapat', 'Bugün yaptığımız işi Luma pulse close ile devir notuna yaz ve planları not defterime eşitle.'],
+    ['Haftalık Gelişim', 'luma_evolve_brief ile son 14 günümü özetle ve işime özel tek bir hafif iyileştirme önerisi hazırla.'],
+  ];
+  cards.forEach(([label, prompt]) => {{
+    const b = mk('button', 'btn ghost sm', label);
+    b.type = 'button';
+    b.onclick = async () => {{
+      try {{
+        if (navigator.clipboard && navigator.clipboard.writeText) {{
+          await navigator.clipboard.writeText(prompt);
+        }}
+        showToast('Kopyalandı: ' + label);
+      }} catch (_e) {{
+        showToast(prompt, 5000);
+      }}
+    }};
+    grid.appendChild(b);
+  }});
+}})();
+
+const btnEdCheck = document.getElementById('btn-ed-check');
+if (btnEdCheck) btnEdCheck.onclick = async () => {{
+  const out = document.getElementById('ed-results');
+  try {{
+    const text = (document.getElementById('ed-text') || {{}}).value || '';
+    const mode = (document.getElementById('ed-mode') || {{}}).value || 'academic';
+    const voice = (document.getElementById('ed-voice') || {{}}).value || '';
+    const res = await api('/api/editorial/check', {{text, mode, lang: 'auto', voice_style: voice}});
+    if (!out) return;
+    out.replaceChildren();
+    out.appendChild(mk('div', 'sub', `Puan: ${{res.score}}/100 (${{res.verdict}}) — Bulgu: ${{res.counts.total}}`));
+    const items = res.findings || [];
+    if (!items.length) {{
+      out.appendChild(mk('div', 'sub', 'Belirgin klişe, kaynaksız iddia veya stil sapması bulunmadı.'));
+      return;
+    }}
+    const ul = mk('ul', 'list');
+    items.forEach(f => {{
+      const li = mk('li', 'item');
+      li.appendChild(mk('span', 'badge ' + (f.severity === 'high' ? 'b-high' : ''), f.severity));
+      li.appendChild(mk('span', 'title', `S${{f.line}} · ${{f.code}}: ${{f.message}}`));
+      ul.appendChild(li);
+    }});
+    out.appendChild(ul);
+  }} catch (err) {{ showToast(err.message); }}
+}};
+
+const btnVcLearn = document.getElementById('btn-vc-learn');
+if (btnVcLearn) btnVcLearn.onclick = async () => {{
+  try {{
+    const text = (document.getElementById('vc-sample') || {{}}).value || '';
+    const style = (document.getElementById('vc-style') || {{}}).value || 'default';
+    const res = await api('/api/voice/learn', {{text, style, lang: 'auto'}});
+    const m = (res.profile && res.profile.metrics) || {{}};
+    const out = document.getElementById('vc-card-out');
+    if (out) out.textContent = `Öğrenildi (${{style}}): ort. ${{m.avg_sentence_words || 0}} kelime/cümle, sapma ${{m.sentence_stdev || 0}}, madde oranı %${{Math.round((m.bullet_line_ratio || 0) * 100)}}`;
+    showToast('Yazım tarzı güncellendi (ham metin saklanmadı).');
+  }} catch (err) {{ showToast(err.message); }}
+}};
+
+const btnVcCopy = document.getElementById('btn-vc-copy');
+if (btnVcCopy) btnVcCopy.onclick = async () => {{
+  try {{
+    const style = (document.getElementById('vc-style') || {{}}).value || 'default';
+    const resp = await fetch('/api/voice/card?style=' + encodeURIComponent(style), {{headers:{{'X-Luma-Token': TOKEN}}}});
+    const data = await resp.json();
+    const out = document.getElementById('vc-card-out');
+    if (!data.found) {{
+      if (out) out.textContent = `Bu stil (${{style}}) için henüz örnek öğrenilmedi.`;
+      return;
+    }}
+    if (out) out.textContent = data.card_text || '';
+    if (navigator.clipboard && navigator.clipboard.writeText) {{
+      await navigator.clipboard.writeText(data.card_text || '');
+    }}
+    showToast('Tarz kartı panoya kopyalandı.');
+  }} catch (err) {{ showToast(err.message); }}
+}};
 
 const loadFrictionCandidates = async () => {{
   const ul = document.getElementById('friction-candidates-list');
