@@ -66,6 +66,9 @@ class TestLumaNonTechUX(unittest.TestCase):
         html = luma_ui.render_app_html("tok123")
         self.assertIn('id="writing-voice-card"', html)
         self.assertIn('id="quick-prompts-card"', html)
+        self.assertIn("renderUxI18n", html)
+        self.assertIn("Quick Task Cards", html)
+        self.assertIn("Writing & Voice", html)
         self.assertNotIn(".innerHTML", html)
 
     def test_server_editorial_and_voice_routes_require_auth(self) -> None:
