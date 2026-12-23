@@ -1023,6 +1023,14 @@ def bootstrap_context(
     except sqlite3.Error:
         latest_handoff_item = None
 
+    voice_styles: list[str] = []
+    try:
+        import luma_voice
+
+        voice_styles = luma_voice.list_styles()
+    except Exception:
+        voice_styles = []
+
     return {
         "revision": rev,
         "unchanged": False,
@@ -1030,6 +1038,7 @@ def bootstrap_context(
         "budget_mode": budget_mode,
         "search_mode": "fts5_bm25" if supports_fts5() else "fallback_like",
         "profile": prof,
+        "voice_styles": voice_styles,
         "open_tasks": open_tasks,
         "overdue_count": overdue_count,
         "recent_memories": recent_mems,

@@ -192,6 +192,99 @@ class TestLumaVoiceDNA(unittest.TestCase):
             luma_voice.learn_from_texts([SHORT_VARIED_SAMPLE], style="academic", lang="en")
         self.assertEqual(store_path.read_text(encoding="utf-8"), corrupt_bytes)
 
+    def test_mcp_voice_manage_friction_resolve_bootstrap_and_dot_mcp_json(self) -> None:
+        root_mcp = Path(__file__).resolve().parent.parent.parent / ".mcp.json"
+        self.assertTrue(root_mcp.is_file())
+        raw_mcp = root_mcp.read_text(encoding="utf-8")
+        self.assertNotIn("/Users/", raw_mcp)
+        self.assertNotIn("/home/", raw_mcp)
+        cfg = json.loads(raw_mcp)
+        self.assertEqual(cfg["mcpServers"]["luma"]["args"], ["luma-life/scripts/luma_mcp.py"])
+
+        # MCP luma_voice_manage: learn -> rule_add -> list -> card -> PII reject
+        r_learn = luma_mcp.handle_request(
+            {
+                "jsonrpc": "2.0",
+                "id": 10,
+                "method": "tools/call",
+                "params": {
+                    "name": "luma_voice_manage",
+                    "arguments": {"action": "learn", "style": "work", "text": SHORT_VARIED_SAMPLE, "lang": "en"},
+                },
+            }
+        )
+        self.assertFalse(r_learn["result"]["isError"])
+
+        r_rule = luma_mcp.handle_request(
+            {
+                "jsonrpc": "2.0",
+                "id": 11,
+                "method": "tools/call",
+                "params": {
+                    "name": "luma_voice_manage",
+                    "arguments": {"action": "rule_add", "style": "work", "rule": "Lead with the outcome."},
+                },
+            }
+        )
+        self.assertFalse(r_rule["result"]["isError"])
+
+        fake_email = "bad" + "@" + "example.invalid"
+        r_pii = luma_mcp.handle_request(
+            {
+                "jsonrpc": "2.0",
+                "id": 12,
+                "method": "tools/call",
+                "params": {
+                    "name": "luma_voice_manage",
+                    "arguments": {"action": "rule_add", "style": "work", "rule": f"Ping {fake_email}"},
+                },
+            }
+        )
+        self.assertTrue(r_pii["result"]["isError"])
+
+        r_list = luma_mcp.handle_request(
+            {
+                "jsonrpc": "2.0",
+                "id": 13,
+                "method": "tools/call",
+                "params": {"name": "luma_voice_manage", "arguments": {"action": "list"}},
+            }
+        )
+        self.assertIn("work", json.loads(r_list["result"]["content"][0]["text"])["styles"])
+
+        r_boot = luma_mcp.handle_request(
+            {"jsonrpc": "2.0", "id": 14, "method": "tools/call", "params": {"name": "luma_bootstrap", "arguments": {}}}
+        )
+        boot_payload = json.loads(r_boot["result"]["content"][0]["text"])
+        self.assertIn("work", boot_payload["voice_styles"])
+
+        # MCP luma_friction_log -> luma_friction_resolve
+        luma_mcp.handle_request(
+            {
+                "jsonrpc": "2.0",
+                "id": 15,
+                "method": "tools/call",
+                "params": {
+                    "name": "luma_friction_log",
+                    "arguments": {"project": "demo", "fingerprint": "retry-loop", "session_id": "s1"},
+                },
+            }
+        )
+        r_res = luma_mcp.handle_request(
+            {
+                "jsonrpc": "2.0",
+                "id": 16,
+                "method": "tools/call",
+                "params": {
+                    "name": "luma_friction_resolve",
+                    "arguments": {"project": "demo", "fingerprint": "retry-loop", "decision": "Added preflight check"},
+                },
+            }
+        )
+        self.assertFalse(r_res["result"]["isError"])
+        res_payload = json.loads(r_res["result"]["content"][0]["text"])
+        self.assertEqual(res_payload["status"], "resolved")
+
 
 if __name__ == "__main__":
     unittest.main()

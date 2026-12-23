@@ -11,7 +11,7 @@ Works natively across **Antigravity**, **Codex**, **Claude Code**, **Cursor**, a
 ## What's New in v3.6.1-way-of-avci
 - **Cross-Platform Weekly R&D Scheduler (`luma-life schedule`):** Safe **report-only** scheduler for macOS (`launchd`), Linux (`cron`), and Windows (`schtasks`) supporting `enable`, `disable`, `status`, and `--dry-run`. Never passes `--auto-apply`.
 - **Windows `install.ps1` Parity:** Now registers `gate_cli_path`, `mcp_server_path`, and prints the `mcp-config` setup command just like `install.sh`.
-- **Code Hygiene & Version Sync:** Extracted static HTML dashboard into `luma_dashboard.py`, modernized `luma-core/qwen_mcp.py`, closed SQLite context-manager connections deterministically (`closing(...)`), and synced all four `plugin.json` manifests plus `luma-mcp` to `3.6.1` (`23` native MCP tools).
+- **Code Hygiene & Version Sync:** Extracted static HTML dashboard into `luma_dashboard.py`, modernized `luma-core/qwen_mcp.py`, closed SQLite context-manager connections deterministically (`closing(...)`), and synced all four `plugin.json` manifests plus `luma-mcp` to `3.6.1` (`25` native MCP tools + portable root `.mcp.json`).
 - **Refreshed Guides:** Updated `BASLANGIC.md`, `LUMA_REHBERI.md`, and `PROMPT_BOOK.md` with Pulse, Vault, Plans, Friction, Pack, and Schedule workflows.
 - **Editorial Discipline & Anti-Slop Check (`luma-life editorial check` + `luma-editorial` skill):** Read-only TR/EN linter for clichés, robotic bold-label lists, unsourced claims (`[SOURCE NEEDED]`), and flat sentence cadence (`--mode academic`). Never auto-rewrites prose; also exposed via MCP as `luma_editorial_check`.
 - **Two-Stage Personal R&D & Pruning (`luma-life evolve brief` / `review`):** Extracts a privacy-safe 14-day brief excluding `expenses` (`luma_evolve_brief`), stages AI-tailored proposals behind PII + `luma-gate` checks strictly as `pending` (`luma_evolve_propose`), and reviews applied upgrades after 14 days for keep/revise/prune (`luma_evolve_review`).
@@ -33,7 +33,7 @@ Works natively across **Antigravity**, **Codex**, **Claude Code**, **Cursor**, a
 | **`luma-web`** | Multi-source web research, product & travel comparison, digest summarization, and fact-checking | 5 skills, 1 agent (`luma-web/`) |
 | **`luma-desk`** | File & folder analysis (`luma_files.py`), PDF/Excel help, troubleshooting, automation, and writing | 6 skills, 2 agents (`luma-desk/`) |
 | **`luma-build`** | Lightweight 1-page PRD planning, clean coding, QA testing, visual checks, project memory, and deterministic **Luma Gate** | 12 skills, 3 agents (`luma-build/`) |
-| **`luma-life`** | Zero-dep **STDIO MCP server** (`23` tools), Turkish-safe **SQLite FTS5 memory**, adaptive profile (`eco` quota mode), safe R&D inbox, live `127.0.0.1` web app, tasks/notes/budget | 8 skills, 1 agent (`luma-life/`) |
+| **`luma-life`** | Zero-dep **STDIO MCP server** (`25` tools), Turkish-safe **SQLite FTS5 memory**, adaptive profile (`eco` quota mode), safe R&D inbox, live `127.0.0.1` web app, tasks/notes/budget | 8 skills, 1 agent (`luma-life/`) |
 
 ---
 

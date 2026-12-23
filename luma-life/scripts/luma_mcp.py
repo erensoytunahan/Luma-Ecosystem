@@ -362,6 +362,35 @@ TOOLS: list[dict[str, Any]] = [
             },
         },
     },
+    {
+        "name": "luma_voice_manage",
+        "description": "Manage local Voice DNA profiles directly from MCP: card, learn (inline sample text, zero raw text stored), rule_add, or list.",
+        "inputSchema": {
+            "type": "object",
+            "required": ["action"],
+            "properties": {
+                "action": {"type": "string", "enum": ["card", "learn", "rule_add", "list"]},
+                "style": {"type": "string", "description": "Context style name (default: 'default')."},
+                "text": {"type": "string", "description": "Inline writing sample (for action='learn')."},
+                "rule": {"type": "string", "description": "Single-line personal style rule (for action='rule_add')."},
+                "lang": {"type": "string", "enum": ["auto", "tr", "en"]},
+            },
+        },
+    },
+    {
+        "name": "luma_friction_resolve",
+        "description": "Mark a recurring friction fingerprint as resolved with a decision and review window (days).",
+        "inputSchema": {
+            "type": "object",
+            "required": ["fingerprint", "decision"],
+            "properties": {
+                "project": {"type": "string"},
+                "fingerprint": {"type": "string"},
+                "decision": {"type": "string"},
+                "review_days": {"type": "integer", "minimum": 1},
+            },
+        },
+    },
 ]
 
 RESOURCES: list[dict[str, Any]] = [
@@ -719,6 +748,39 @@ def _call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
 
         if name == "luma_voice_card":
             return _ok_tool(luma_voice.build_voice_card(str(args.get("style") or "default")))
+
+        if name == "luma_voice_manage":
+            action = str(args.get("action") or "").strip().lower()
+            style = str(args.get("style") or "default")
+            if action == "card":
+                return _ok_tool(luma_voice.build_voice_card(style))
+            if action == "list":
+                return _ok_tool({"ok": True, "styles": luma_voice.list_styles()})
+            if action == "learn":
+                if "text" not in args or not isinstance(args.get("text"), str):
+                    return _err_tool("Provide inline 'text' string for action='learn'.")
+                return _ok_tool(
+                    luma_voice.learn_from_texts(
+                        [args["text"]],
+                        style=style,
+                        lang=str(args.get("lang") or "auto"),
+                    )
+                )
+            if action == "rule_add":
+                if "rule" not in args or not isinstance(args.get("rule"), str):
+                    return _err_tool("Provide single-line 'rule' string for action='rule_add'.")
+                return _ok_tool(luma_voice.add_rule(args["rule"], style=style))
+            return _err_tool(f"Unknown voice action: {action}")
+
+        if name == "luma_friction_resolve":
+            return _ok_tool(
+                luma_friction.resolve_friction(
+                    project=str(args.get("project", "")),
+                    fingerprint=str(args["fingerprint"]),
+                    decision=str(args["decision"]),
+                    review_days=int(args.get("review_days", 14)),
+                )
+            )
 
         return _err_tool(f"Unknown tool: {name}")
     except (KeyError, ValueError, TypeError) as exc:

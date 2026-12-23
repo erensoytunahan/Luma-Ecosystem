@@ -13,7 +13,7 @@ Günlük yaşam, web araştırması, masaüstü otomasyonu, belge/sunum üretimi
 ## v3.6.1-way-of-avci Yenilikleri
 - **Çapraz Platform Haftalık Ar-Ge Zamanlayıcı (`luma-life schedule`):** macOS (`launchd`), Linux (`cron`) ve Windows (`schtasks`) için **yalnızca rapor + öneri** üreten güvenli zamanlayıcı (`enable`, `disable`, `status`, `--dry-run`). Otomatik uygulama (`--auto-apply`) zamanlanmış görevde kilitli/kapalıdır.
 - **Windows `install.ps1` Eşitliği:** `gate_cli_path`, `mcp_server_path` ve `mcp-config` çıktısı macOS/Linux `install.sh` ile eşitlendi.
-- **Modüler Kod Hijyeni & Sürüm Senkronu:** Statik HTML pano [`luma_dashboard.py`](./luma-life/scripts/luma_dashboard.py) modülüne ayrıldı (`luma_life.py` küçüldü), `luma-core/qwen_mcp.py` modernize edildi, SQLite bağlantı sızıntıları (`closing(...)`) kapatıldı ve tüm `plugin.json` / MCP sürümleri `3.6.1` (`23` native MCP aracı) olarak eşitlendi.
+- **Modüler Kod Hijyeni & Sürüm Senkronu:** Statik HTML pano [`luma_dashboard.py`](./luma-life/scripts/luma_dashboard.py) modülüne ayrıldı (`luma_life.py` küçüldü), `luma-core/qwen_mcp.py` modernize edildi, SQLite bağlantı sızıntıları (`closing(...)`) kapatıldı ve tüm `plugin.json` / MCP sürümleri `3.6.1` (`25` native MCP aracı + taşınabilir kök `.mcp.json`) olarak eşitlendi.
 - **Güncellenmiş Rehberler:** [BASLANGIC.md](./BASLANGIC.md), [LUMA_REHBERI.md](./LUMA_REHBERI.md) ve [PROMPT_BOOK.md](./PROMPT_BOOK.md) Pulse, Vault, Plans, Friction, Pack ve Schedule akışlarıyla yenilendi.
 - **Editör Disiplini & Anti-Slop Kontrolü (`luma-life editorial check` + `luma-editorial` skill):** Rapor, makale ve uzun metinler için salt-okunur TR/EN klişe, şablon maddeleme, kaynaksız iddia (`[KAYNAK GEREKLİ]`) ve cümle ritmi kontrolü (`--mode academic` destekli). Metni otomatik yeniden yazmaz; MCP üzerinden `luma_editorial_check` olarak erişilebilir.
 - **İki Aşamalı Kişisel Ar-Ge & Budama (`luma-life evolve brief` / `review`):** Son 14 günün pasif sinyallerinden **harcamalar hariç** PII’siz brif çıkarır (`luma_evolve_brief`), AI’ın ürettiği kişiye özel öneriyi PII + `luma-gate` kontrolüyle yalnızca `pending` olarak Inbox’a alır (`luma_evolve_propose`) ve 14 gün sonra etki/budama kontrolü yapar (`luma_evolve_review`).
@@ -36,7 +36,7 @@ Günlük yaşam, web araştırması, masaüstü otomasyonu, belge/sunum üretimi
 | **`luma-web`** | Akıllı web tarama, çok kaynaklı araştırma, alışveriş & seyahat planlama, uzun içerik özetleme ve bilgi doğrulama | 5 skill, 1 ajan (`luma-web/`) |
 | **`luma-desk`** | Dosya & uygulama organizasyonu (`luma_files.py`), PDF/Excel yardımı, sorun giderme, otomasyon ve yaratıcı belge/sunum desteği | 6 skill, 2 ajan (`luma-desk/`) |
 | **`luma-build`** | Sade proje başlatma, 1 sayfalık PRD & milestone planlama, temiz kodlama, bug testi ve deterministik **Luma Gate** (`luma-gate`) | 12 skill, 3 ajan (`luma-build/`) |
-| **`luma-life`** | Zero-dep **STDIO MCP** sunucusu (`luma-mcp`, `23` araç), Türkçe uyumlu **SQLite FTS5 hafıza**, adaptif profil (`eco` kota modu), güvenli Ar-Ge kutusu, canlı `127.0.0.1` web uygulaması, görev/not/bütçe | 8 skill, 1 ajan (`luma-life/`) |
+| **`luma-life`** | Zero-dep **STDIO MCP** sunucusu (`luma-mcp`, `25` araç), Türkçe uyumlu **SQLite FTS5 hafıza**, adaptif profil (`eco` kota modu), güvenli Ar-Ge kutusu, canlı `127.0.0.1` web uygulaması, görev/not/bütçe | 8 skill, 1 ajan (`luma-life/`) |
 
 ---
 
