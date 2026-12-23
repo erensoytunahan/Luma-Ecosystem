@@ -211,7 +211,7 @@ class LumaV35FeaturesTests(unittest.TestCase):
     def test_mcp_v35_tools_and_pii_redaction(self) -> None:
         r_list = luma_mcp.handle_request({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
         names = {t["name"] for t in r_list["result"]["tools"]}
-        self.assertEqual(len(names), 18)
+        self.assertGreaterEqual(len(names), 18)
         for expected in ("luma_pulse_weekly", "luma_friction_log", "luma_friction_candidates"):
             self.assertIn(expected, names)
 

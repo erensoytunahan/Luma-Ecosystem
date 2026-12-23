@@ -88,3 +88,5 @@ Antigravity veya Codex içinde doğrudan kopyalayıp köşeli parantez `[...]` i
   > `Luma schedule enable --day sun --hour 20 komutunu önce --dry-run ile göster, uygunsa etkinleştir.`
 - **Paylaşılabilir Paket:**
   > `Kendi custom-skills ve custom-rules dosyalarımı PII/güvenlik kontrolünden geçirip .luma-pack.zip olarak dışa aktar.`
+- **Rapor / Ödev Editör Kontrolü (Anti-Slop + Kanıt Duvarı):**
+  > `luma-life editorial check rapor.md --mode academic çalıştır; metni otomatik yeniden yazmadan klişe, tekdüze ritim ve kaynaksız iddiaları satır numaralı olarak listele.`

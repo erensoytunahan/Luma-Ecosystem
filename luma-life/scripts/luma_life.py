@@ -22,6 +22,7 @@ _SCRIPT_DIR = str(Path(__file__).resolve().parent)
 if _SCRIPT_DIR not in sys.path:
     sys.path.insert(0, _SCRIPT_DIR)
 
+import luma_editorial  # noqa: E402
 import luma_evolve  # noqa: E402
 import luma_memory  # noqa: E402
 import luma_plans  # noqa: E402
@@ -808,6 +809,25 @@ def cmd_schedule(args: argparse.Namespace) -> int:
     raise ValueError(f"Unknown schedule action: {action}")
 
 
+def cmd_editorial(args: argparse.Namespace) -> int:
+    action = args.editorial_action
+    if action == "check":
+        has_file = bool(args.file)
+        has_text = args.text is not None
+        if has_file == has_text:
+            raise ValueError("Provide exactly one of <file> or --text.")
+        if has_file:
+            res = luma_editorial.analyze_file(args.file, mode=args.mode, lang=args.lang)
+        else:
+            res = luma_editorial.analyze_text(args.text, mode=args.mode, lang=args.lang)
+        if args.json:
+            print(json.dumps(res, indent=2, ensure_ascii=False))
+        else:
+            print(luma_editorial.format_report(res), end="")
+        return 0
+    raise ValueError(f"Unknown editorial action: {action}")
+
+
 def cmd_mcp_config(_args: argparse.Namespace) -> int:
     mcp_script = str((Path(__file__).resolve().parent / "luma_mcp.py").resolve())
     cfg = {"mcpServers": {"luma": {"command": "python3", "args": [mcp_script]}}}
@@ -1316,6 +1336,16 @@ def build_parser() -> argparse.ArgumentParser:
     sc_s = sc_sub.add_parser("status", help="Show schedule status")
     sc_s.add_argument("--json", action="store_true")
     p_sc.set_defaults(func=cmd_schedule)
+
+    p_ed = sub.add_parser("editorial", help="Read-only anti-slop prose and evidence discipline linter")
+    ed_sub = p_ed.add_subparsers(dest="editorial_action", required=True)
+    ed_c = ed_sub.add_parser("check", help="Check a Markdown/text file or inline text")
+    ed_c.add_argument("file", nargs="?", default="", help="UTF-8 text or Markdown file to inspect")
+    ed_c.add_argument("--text", default=None, help="Inline text to inspect")
+    ed_c.add_argument("--mode", choices=luma_editorial.VALID_MODES, default="general")
+    ed_c.add_argument("--lang", choices=luma_editorial.VALID_LANGS, default="auto")
+    ed_c.add_argument("--json", action="store_true")
+    p_ed.set_defaults(func=cmd_editorial)
 
     return parser
 

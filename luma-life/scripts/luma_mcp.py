@@ -26,6 +26,7 @@ for _p in (str(_SCRIPT_DIR), str(_BUILD_SCRIPTS)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+import luma_editorial  # noqa: E402
 import luma_evolve  # noqa: E402
 import luma_friction  # noqa: E402
 import luma_gate  # noqa: E402
@@ -294,6 +295,19 @@ TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "project": {"type": "string"},
                 "min_sessions": {"type": "integer", "minimum": 1},
+            },
+        },
+    },
+    {
+        "name": "luma_editorial_check",
+        "description": "Read-only anti-slop prose and citation linter (TR/EN). Accepts inline text only (never reads arbitrary host files) and returns score and line-numbered findings.",
+        "inputSchema": {
+            "type": "object",
+            "required": ["text"],
+            "properties": {
+                "text": {"type": "string", "description": "Inline prose to inspect (max 512 KB)."},
+                "mode": {"type": "string", "enum": ["general", "academic"]},
+                "lang": {"type": "string", "enum": ["auto", "tr", "en"]},
             },
         },
     },
@@ -616,6 +630,14 @@ def _call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
                     )
                 }
             )
+
+        if name == "luma_editorial_check":
+            if "text" not in args or not isinstance(args.get("text"), str):
+                return _err_tool("Provide inline 'text' string to inspect (MCP tool does not read host files).")
+            mode = str(args.get("mode") or "general")
+            lang = str(args.get("lang") or "auto")
+            res = luma_editorial.analyze_text(args["text"], mode=mode, lang=lang)
+            return _ok_tool(res)
 
         return _err_tool(f"Unknown tool: {name}")
     except (KeyError, ValueError, TypeError) as exc:

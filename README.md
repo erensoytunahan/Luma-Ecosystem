@@ -15,6 +15,7 @@ Günlük yaşam, web araştırması, masaüstü otomasyonu, belge/sunum üretimi
 - **Windows `install.ps1` Eşitliği:** `gate_cli_path`, `mcp_server_path` ve `mcp-config` çıktısı macOS/Linux `install.sh` ile eşitlendi.
 - **Modüler Kod Hijyeni & Sürüm Senkronu:** Statik HTML pano [`luma_dashboard.py`](./luma-life/scripts/luma_dashboard.py) modülüne ayrıldı (`luma_life.py` ~18 KB küçüldü), `luma-core/qwen_mcp.py` modernize edildi ve tüm `plugin.json` / MCP sürümleri `3.6.0` olarak eşitlendi.
 - **Güncellenmiş Rehberler:** [BASLANGIC.md](./BASLANGIC.md), [LUMA_REHBERI.md](./LUMA_REHBERI.md) ve [PROMPT_BOOK.md](./PROMPT_BOOK.md) Pulse, Vault, Plans, Friction, Pack ve Schedule akışlarıyla yenilendi.
+- **Editör Disiplini & Anti-Slop Kontrolü (`luma-life editorial check` + `luma-editorial` skill):** Rapor, makale ve uzun metinler için salt-okunur TR/EN klişe, şablon maddeleme, kaynaksız iddia (`[KAYNAK GEREKLİ]`) ve cümle ritmi kontrolü (`--mode academic` destekli). Metni otomatik yeniden yazmaz; MCP üzerinden `luma_editorial_check` olarak erişilebilir.
 
 ## v3.5.0-way-of-avci Yenilikleri
 - **Sekmeli Web Uygulaması + `Cmd/Ctrl+K` Komut Paleti (`luma_ui.py`):** `luma_server.py`'den ayrılmış modüler arayüz (`All`, `Today & Pulse`, `Plans`, `Vault & Graph`, `Evolve & R&D`), canlı hızlı arama (`Cmd/Ctrl+K`), Koyu/Açık tema hafızası ve sıfır `.innerHTML`.
