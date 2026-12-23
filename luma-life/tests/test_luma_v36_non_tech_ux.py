@@ -48,6 +48,10 @@ class TestLumaNonTechUX(unittest.TestCase):
         self.assertTrue(agents_md.is_file())
         self.assertIn("Luma Ecosystem", agents_md.read_text(encoding="utf-8"))
 
+        claude_md = ROOT_DIR / "CLAUDE.md"
+        self.assertTrue(claude_md.is_file())
+        self.assertIn("@AGENTS.md", claude_md.read_text(encoding="utf-8"))
+
         mac_inst = ROOT_DIR / "Luma-Kur.command"
         self.assertTrue(mac_inst.is_file())
         self.assertTrue(os.access(mac_inst, os.X_OK))
