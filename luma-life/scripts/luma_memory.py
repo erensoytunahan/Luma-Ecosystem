@@ -16,7 +16,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 DEFAULT_CURRENCY = "TRY"
 DEFAULT_MONTHLY_CAP = 0.0
 VALID_KINDS = ("fact", "decision", "preference", "lesson", "project_context", "anti_loop")
@@ -45,6 +45,8 @@ _WORD_RE = re.compile(r"\S+")
 def state_dir() -> Path:
     custom = os.environ.get("LUMA_LIFE_HOME")
     base = Path(custom).expanduser() if custom else (Path.home() / ".luma-life")
+    if base.exists() and base.is_symlink():
+        raise PermissionError("SYMLINK_ESCAPE_BLOCKED: state dir cannot be a symlink")
     base.mkdir(parents=True, exist_ok=True, mode=0o700)
     return base
 
@@ -308,6 +310,42 @@ def _apply_migrations(conn: sqlite3.Connection) -> None:
                 "CREATE INDEX IF NOT EXISTS idx_handoffs_project_created ON handoffs (project, id DESC)"
             )
             conn.execute("PRAGMA user_version = 4")
+            current_version = 4
+
+        if current_version < 5:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS friction_events (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    project TEXT NOT NULL DEFAULT '',
+                    tool TEXT NOT NULL DEFAULT 'luma',
+                    fingerprint TEXT NOT NULL,
+                    summary TEXT NOT NULL DEFAULT '',
+                    session_id TEXT NOT NULL,
+                    occurred_at TEXT NOT NULL,
+                    minutes_lost INTEGER NOT NULL DEFAULT 0,
+                    UNIQUE (project, fingerprint, session_id)
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS friction_improvements (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    project TEXT NOT NULL DEFAULT '',
+                    fingerprint TEXT NOT NULL,
+                    status TEXT NOT NULL DEFAULT 'candidate',
+                    decision TEXT NOT NULL DEFAULT '',
+                    applied_at TEXT NOT NULL DEFAULT '',
+                    review_at TEXT NOT NULL DEFAULT '',
+                    UNIQUE (project, fingerprint)
+                )
+                """
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_friction_proj_fp ON friction_events (project, fingerprint)"
+            )
+            conn.execute("PRAGMA user_version = 5")
         conn.execute("COMMIT")
     except Exception:
         conn.execute("ROLLBACK")

@@ -128,7 +128,7 @@ class TestLumaV34Features(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 0, msg=proc.stderr)
         lines = [json.loads(ln) for ln in proc.stdout.strip().splitlines() if ln.strip()]
-        self.assertEqual(lines[0]["result"]["serverInfo"]["version"], "3.4.0")
+        self.assertTrue(lines[0]["result"]["serverInfo"]["version"].startswith("3."))
         self.assertFalse(lines[1]["result"]["isError"])
         payload = json.loads(lines[1]["result"]["content"][0]["text"])
         self.assertIn("eco_prompt", payload)

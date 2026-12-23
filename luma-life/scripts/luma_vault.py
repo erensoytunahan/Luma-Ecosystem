@@ -30,7 +30,10 @@ SAFE_FOLDER_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
 
 
 def vault_dir() -> Path:
-    path = luma_memory.state_dir() / "vault"
+    base = luma_memory.state_dir()
+    path = base / "vault"
+    if path.exists() and path.is_symlink():
+        raise PermissionError("SYMLINK_ESCAPE_BLOCKED: vault dir cannot be a symlink")
     path.mkdir(parents=True, exist_ok=True, mode=0o700)
     return path
 
@@ -62,11 +65,18 @@ def _validate_folder(folder: str) -> str:
 
 
 def _atomic_write(path: Path, content: str) -> None:
+    root = vault_dir().resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists() and path.is_symlink():
+        raise PermissionError(f"SYMLINK_ESCAPE_BLOCKED: {path}")
+    if path.parent.resolve() != root and root not in path.parent.resolve().parents:
+        raise PermissionError(f"SYMLINK_ESCAPE_BLOCKED: {path}")
     fd, tmp_name = tempfile.mkstemp(prefix=".vault.", suffix=".tmp", dir=str(path.parent))
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(content)
+        if path.exists() and path.is_symlink():
+            raise PermissionError(f"SYMLINK_ESCAPE_BLOCKED: {path}")
         os.replace(tmp_name, path)
     finally:
         if os.path.exists(tmp_name):
@@ -639,6 +649,17 @@ def pulse_open(
         "anti_loops": anti_loops,
         "eco_prompt": eco_prompt,
     }
+
+
+def pulse_weekly(
+    *,
+    project: str = "",
+    auto_apply_safe: bool = False,
+) -> dict[str, Any]:
+    """Run personalized weekly R&D and write vault/weekly/<YYYY-Www>.md."""
+    import luma_friction  # noqa: E402
+
+    return luma_friction.weekly_rd(project=project, auto_apply_safe=auto_apply_safe)
 
 
 def suggest_wikilinks(text: str, *, exclude_slug: str = "") -> list[dict[str, str]]:

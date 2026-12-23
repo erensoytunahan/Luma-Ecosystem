@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -26,6 +27,7 @@ for _p in (str(_SCRIPT_DIR), str(_BUILD_SCRIPTS)):
         sys.path.insert(0, _p)
 
 import luma_evolve  # noqa: E402
+import luma_friction  # noqa: E402
 import luma_gate  # noqa: E402
 import luma_memory  # noqa: E402
 import luma_plans  # noqa: E402
@@ -33,7 +35,24 @@ import luma_profile  # noqa: E402
 import luma_vault  # noqa: E402
 
 PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "luma-mcp", "version": "3.4.0"}
+SERVER_INFO = {"name": "luma-mcp", "version": "3.5.0"}
+
+_EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+_HOME_PATH_RE = re.compile(r"(/Users/[A-Za-z0-9._-]+|/home/[A-Za-z0-9._-]+)")
+_CRED_RE = re.compile(r"\b(?:sk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{12,}|AKIA[0-9A-Z]{12,})\b")
+
+
+def _redact_pii(obj: Any) -> Any:
+    if isinstance(obj, str):
+        out = _EMAIL_RE.sub("[REDACTED_EMAIL]", obj)
+        out = _HOME_PATH_RE.sub("/Users/[REDACTED]", out)
+        out = _CRED_RE.sub("[REDACTED_SECRET]", out)
+        return out
+    if isinstance(obj, list):
+        return [_redact_pii(v) for v in obj]
+    if isinstance(obj, dict):
+        return {k: _redact_pii(v) for k, v in obj.items()}
+    return obj
 
 TOOLS: list[dict[str, Any]] = [
     {
@@ -240,6 +259,44 @@ TOOLS: list[dict[str, Any]] = [
             },
         },
     },
+    {
+        "name": "luma_pulse_weekly",
+        "description": "Run personalized weekly R&D based on profile + last 7 days of activity + recurring friction, writing vault/weekly/YYYY-Www.md and optionally auto-applying gate-verified custom upgrades.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project": {"type": "string"},
+                "auto_apply_safe": {"type": "boolean", "default": False},
+            },
+        },
+    },
+    {
+        "name": "luma_friction_log",
+        "description": "Idempotently log a recurring friction event per (project, fingerprint, session_id). Seen in 2+ distinct sessions feeds weekly R&D automatically.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project": {"type": "string"},
+                "fingerprint": {"type": "string"},
+                "session_id": {"type": "string"},
+                "tool": {"type": "string"},
+                "summary": {"type": "string"},
+                "minutes_lost": {"type": "integer", "minimum": 0},
+            },
+            "required": ["fingerprint", "session_id"],
+        },
+    },
+    {
+        "name": "luma_friction_candidates",
+        "description": "List recurring friction fingerprints observed across 2+ independent sessions.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project": {"type": "string"},
+                "min_sessions": {"type": "integer", "minimum": 1},
+            },
+        },
+    },
 ]
 
 RESOURCES: list[dict[str, Any]] = [
@@ -269,15 +326,16 @@ def _log(msg: str) -> None:
 
 
 def _ok_tool(payload: Any) -> dict[str, Any]:
+    safe = _redact_pii(payload)
     return {
-        "content": [{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}],
+        "content": [{"type": "text", "text": json.dumps(safe, ensure_ascii=False)}],
         "isError": False,
     }
 
 
 def _err_tool(message: str) -> dict[str, Any]:
     return {
-        "content": [{"type": "text", "text": str(message)}],
+        "content": [{"type": "text", "text": str(_redact_pii(str(message)))}],
         "isError": True,
     }
 
@@ -529,6 +587,36 @@ def _call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
                 )
             )
 
+        if name == "luma_pulse_weekly":
+            return _ok_tool(
+                luma_friction.weekly_rd(
+                    project=str(args.get("project", "")),
+                    auto_apply_safe=args.get("auto_apply_safe") is True,
+                )
+            )
+
+        if name == "luma_friction_log":
+            return _ok_tool(
+                luma_friction.log_friction(
+                    project=str(args.get("project", "")),
+                    fingerprint=str(args["fingerprint"]),
+                    session_id=str(args["session_id"]),
+                    tool=str(args.get("tool", "luma")),
+                    summary=str(args.get("summary", "")),
+                    minutes_lost=int(args.get("minutes_lost", 0)),
+                )
+            )
+
+        if name == "luma_friction_candidates":
+            return _ok_tool(
+                {
+                    "candidates": luma_friction.list_candidates(
+                        project=str(args.get("project", "")),
+                        min_sessions=int(args.get("min_sessions", 2)),
+                    )
+                }
+            )
+
         return _err_tool(f"Unknown tool: {name}")
     except (KeyError, ValueError, TypeError) as exc:
         return _err_tool(str(exc))
@@ -582,20 +670,22 @@ def handle_request(req: Any) -> dict[str, Any] | None:
         params = req.get("params") or {}
         uri = str(params.get("uri", ""))
         if uri == "luma://profile":
-            text = json.dumps(luma_profile.load_profile(), ensure_ascii=False)
+            text = json.dumps(_redact_pii(luma_profile.load_profile()), ensure_ascii=False)
             return {"jsonrpc": "2.0", "id": req_id, "result": {"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}}
         if uri == "luma://bootstrap":
             pending = len(luma_evolve.list_inbox(status="pending"))
             text = json.dumps(
-                luma_memory.bootstrap_context(
-                    profile=luma_profile.load_profile(),
-                    pending_upgrades_count=pending,
+                _redact_pii(
+                    luma_memory.bootstrap_context(
+                        profile=luma_profile.load_profile(),
+                        pending_upgrades_count=pending,
+                    )
                 ),
                 ensure_ascii=False,
             )
             return {"jsonrpc": "2.0", "id": req_id, "result": {"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}}
         if uri == "luma://vault/graph":
-            text = json.dumps(luma_vault.build_graph(), ensure_ascii=False)
+            text = json.dumps(_redact_pii(luma_vault.build_graph()), ensure_ascii=False)
             return {"jsonrpc": "2.0", "id": req_id, "result": {"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}}
         return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32002, "message": f"Resource not found: {uri}"}}
 
@@ -610,7 +700,7 @@ def main() -> int:
     except (AttributeError, OSError):
         pass
 
-    _log("Starting Luma STDIO MCP server v3.4.0")
+    _log("Starting Luma STDIO MCP server v3.5.0")
     for raw_line in sys.stdin:
         line = raw_line.strip()
         if not line:

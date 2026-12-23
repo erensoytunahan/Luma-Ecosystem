@@ -1021,7 +1021,104 @@ def cmd_pulse(args: argparse.Namespace) -> int:
         else:
             print(res["eco_prompt"])
         return 0
+    if action == "weekly":
+        import luma_friction
+
+        res = luma_friction.weekly_rd(
+            project=args.project or "",
+            auto_apply_safe=bool(args.auto_apply),
+        )
+        if args.json:
+            print(json.dumps(res, indent=2, ensure_ascii=False))
+        else:
+            print(f"[OK] Weekly R&D — {res['week']} ({res['domain']})")
+            print(f"     {res['coach_summary']}")
+            print(f"     Vault note: {res['vault_rel_path']}")
+            if res["auto_applied"]:
+                print(f"     Auto-applied: {', '.join(res['auto_applied'])}")
+        return 0
     raise ValueError(f"Unknown pulse action: {action}")
+
+
+def cmd_friction(args: argparse.Namespace) -> int:
+    import luma_friction
+
+    action = args.friction_action
+    if action == "add":
+        res = luma_friction.log_friction(
+            project=args.project or "",
+            fingerprint=args.fingerprint,
+            session_id=args.session_id,
+            tool=args.tool or "luma",
+            summary=args.summary or "",
+            minutes_lost=args.minutes,
+        )
+        print(json.dumps(res, indent=2, ensure_ascii=False) if args.json else f"[OK] Friction logged ({res['session_count']} session(s)): {res['fingerprint']}")
+        return 0
+    if action == "list":
+        items = (
+            luma_friction.list_candidates(min_sessions=2, project=args.project or "")
+            if args.candidates
+            else luma_friction.list_events(project=args.project or "")
+        )
+        if args.json:
+            print(json.dumps(items, indent=2, ensure_ascii=False))
+            return 0
+        if not items:
+            print("No friction records found.")
+            return 0
+        for it in items:
+            if args.candidates:
+                print(f"- [{it['status']}] {it['project'] or 'global'} / {it['fingerprint']} ({it['session_count']} sessions, {it['total_minutes_lost']} min)")
+            else:
+                print(f"- {it['occurred_at'][:16]} {it['project'] or 'global'} / {it['fingerprint']} [sess={it['session_id']}]")
+        return 0
+    if action == "resolve":
+        res = luma_friction.resolve_friction(
+            project=args.project or "",
+            fingerprint=args.fingerprint,
+            decision=args.decision,
+            review_days=args.review_days,
+        )
+        print(json.dumps(res, indent=2, ensure_ascii=False) if args.json else f"[OK] Resolved: {res['fingerprint']} (review {res['review_at'][:10]})")
+        return 0
+    if action == "verify":
+        res = luma_friction.verify_improvements()
+        print(json.dumps(res, indent=2, ensure_ascii=False) if args.json else f"[OK] Verified={len(res['verified'])}, Reopened={len(res['reopened'])}")
+        return 0
+    raise ValueError(f"Unknown friction action: {action}")
+
+
+def cmd_pack(args: argparse.Namespace) -> int:
+    import luma_pack
+
+    action = args.pack_action
+    if action == "export":
+        res = luma_pack.export_pack(
+            args.name,
+            output_path=args.output or "",
+            description=args.description or "",
+        )
+        if args.json:
+            print(json.dumps(res, indent=2, ensure_ascii=False))
+        elif res.get("ok"):
+            print(f"[OK] Pack exported: {res['output_path']} ({res['file_count']} files, gate={res['gate_score']}/100)")
+        else:
+            print(f"[BLOCK] {res.get('code')}: {res.get('error')}", file=sys.stderr)
+        return 0 if res.get("ok") else 2
+    if action == "import":
+        res = luma_pack.import_pack(args.zip_path, apply=bool(args.apply))
+        if args.json:
+            print(json.dumps(res, indent=2, ensure_ascii=False))
+        elif res.get("ok"):
+            if res["mode"] == "dry-run":
+                print(f"[OK] Pack verified (dry-run): {len(res['files'])} files, gate={res['gate_score']}/100")
+            else:
+                print(f"[OK] Pack installed: {len(res['installed_files'])} files, gate={res['gate_score']}/100")
+        else:
+            print(f"[BLOCK] {res.get('code')}: {res.get('error')}", file=sys.stderr)
+        return 0 if res.get("ok") else 2
+    raise ValueError(f"Unknown pack action: {action}")
 
 
 def cmd_mcp_config(_args: argparse.Namespace) -> int:
@@ -1393,6 +1490,10 @@ def build_parser() -> argparse.ArgumentParser:
     pu_o = pu_sub.add_parser("open", help="Show morning brief / compact quota-saving eco_prompt")
     pu_o.add_argument("--project", default="")
     pu_o.add_argument("--json", action="store_true", help="Output structured JSON")
+    pu_w = pu_sub.add_parser("weekly", help="Personalized weekly R&D dossier in vault/weekly/ + optional safe auto-upgrade")
+    pu_w.add_argument("--project", default="")
+    pu_w.add_argument("--auto-apply", action="store_true", help="Snapshot and auto-apply gate-verified custom upgrades")
+    pu_w.add_argument("--json", action="store_true", help="Output structured JSON")
     p_pulse.set_defaults(func=cmd_pulse)
 
     p_mcp = sub.add_parser("mcp-config", help="Print MCP server config JSON for AI clients")
@@ -1475,6 +1576,43 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_doc = sub.add_parser("doctor", help="Yerel depolama sağlık kontrolü")
     p_doc.set_defaults(func=cmd_doctor)
+
+    p_fr = sub.add_parser("friction", help="Closed-loop friction tracking across sessions")
+    fr_sub = p_fr.add_subparsers(dest="friction_action", required=True)
+    fr_a = fr_sub.add_parser("add", help="Log a friction event")
+    fr_a.add_argument("--project", default="")
+    fr_a.add_argument("--fingerprint", required=True)
+    fr_a.add_argument("--session-id", required=True)
+    fr_a.add_argument("--tool", default="luma")
+    fr_a.add_argument("--summary", default="")
+    fr_a.add_argument("--minutes", type=int, default=0)
+    fr_a.add_argument("--json", action="store_true")
+    fr_l = fr_sub.add_parser("list", help="List friction events or 2+ session candidates")
+    fr_l.add_argument("--project", default="")
+    fr_l.add_argument("--candidates", action="store_true")
+    fr_l.add_argument("--json", action="store_true")
+    fr_r = fr_sub.add_parser("resolve", help="Mark a friction candidate resolved")
+    fr_r.add_argument("--project", default="")
+    fr_r.add_argument("--fingerprint", required=True)
+    fr_r.add_argument("--decision", required=True)
+    fr_r.add_argument("--review-days", type=int, default=14)
+    fr_r.add_argument("--json", action="store_true")
+    fr_v = fr_sub.add_parser("verify", help="Verify resolved improvements past review date")
+    fr_v.add_argument("--json", action="store_true")
+    p_fr.set_defaults(func=cmd_friction)
+
+    p_pk = sub.add_parser("pack", help="Shareable custom-skills/templates/rules packs (luma-gate verified)")
+    pk_sub = p_pk.add_subparsers(dest="pack_action", required=True)
+    pk_e = pk_sub.add_parser("export", help="Export verified .luma-pack.zip")
+    pk_e.add_argument("name")
+    pk_e.add_argument("--output", default="")
+    pk_e.add_argument("--description", default="")
+    pk_e.add_argument("--json", action="store_true")
+    pk_i = pk_sub.add_parser("import", help="Verify and optionally install .luma-pack.zip")
+    pk_i.add_argument("zip_path")
+    pk_i.add_argument("--apply", action="store_true")
+    pk_i.add_argument("--json", action="store_true")
+    p_pk.set_defaults(func=cmd_pack)
 
     return parser
 

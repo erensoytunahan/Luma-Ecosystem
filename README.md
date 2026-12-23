@@ -10,6 +10,15 @@ Günlük yaşam, web araştırması, masaüstü otomasyonu, belge/sunum üretimi
 
 ---
 
+## v3.5.0-way-of-avci Yenilikleri
+- **Sekmeli Web Uygulaması + `Cmd/Ctrl+K` Komut Paleti (`luma_ui.py`):** `luma_server.py`'den ayrılmış modüler arayüz (`All`, `Today & Pulse`, `Plans`, `Vault & Graph`, `Evolve & R&D`), canlı hızlı arama (`Cmd/Ctrl+K`), Koyu/Açık tema hafızası ve sıfır `.innerHTML`.
+- **Kapalı Döngü Sürtünme Takibi (`luma-life friction`):** Aynı `(project, fingerprint)` **2+ farklı oturumda** tekrarlandığında otomatik olarak haftalık Ar-Ge kuyruğuna düşer; çözüm sonrası yeni bir oturumda tekrarlarsa otomatik yeniden açılır.
+- **Kişiye Özel Haftalık Otomatik Ar-Ge (`luma-life pulse weekly [--auto-apply]`):** Profil + son 7 günün verisi + tekrarlanan sürtünmelerden `vault/weekly/YYYY-Www.md` raporu üretir. `--auto-apply` ile önce snapshot alıp `luma-gate` (`>= 90/100`) geçen önerileri izole `~/.luma-life/custom-*` altına uygular.
+- **Paylaşılabilir Paket Sistemi (`luma-life pack export/import`):** `custom-skills`, `custom-templates`, `custom-rules` dosyalarını SHA-256, Zip-Slip, symlink, PII ve `luma-gate` duvarından geçirerek `.luma-pack.zip` olarak paylaşır.
+- **Sertleştirme & MCP PII Maskeleme (`v3.5.0`):** `18` yerli MCP aracı (`luma_pulse_weekly`, `luma_friction_log`, `luma_friction_candidates` eklendi), otomatik PII/secret maskeleme ve `state_dir`/`vault_dir` symlink kaçış koruması.
+
+---
+
 ## Bileşenler
 
 | Modül | Rol | Kapsam |

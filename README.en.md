@@ -8,6 +8,15 @@ Works natively across **Antigravity**, **Codex**, **Claude Code**, **Cursor**, a
 
 ---
 
+## What's New in v3.5.0-way-of-avci
+- **Tabbed Web App + `Cmd/Ctrl+K` Command Palette (`luma_ui.py`):** Modular UI extracted from `luma_server.py` (`All`, `Today & Pulse`, `Plans`, `Vault & Graph`, `Evolve & R&D`), live quick search (`Cmd/Ctrl+K`), persisted dark/light theme, and strictly zero `.innerHTML`.
+- **Closed-Loop Friction Tracking (`luma-life friction`):** Recurring `(project, fingerprint)` events across **2+ distinct sessions** automatically feed weekly R&D candidates and reopen if they recur after resolution.
+- **Personalized Weekly Auto-R&D (`luma-life pulse weekly [--auto-apply]`):** Generates `vault/weekly/YYYY-Www.md` from profile, 7-day activity, and friction signals. With `--auto-apply`, snapshots state first and auto-applies only `luma-gate` (`>= 90/100`) verified upgrades into isolated `~/.luma-life/custom-*`.
+- **Shareable Packs (`luma-life pack export/import`):** Packages and installs `custom-skills`, `custom-templates`, and `custom-rules` as `.luma-pack.zip` behind SHA-256, Zip-Slip, symlink, PII, and `luma-gate` walls.
+- **Hardening & MCP PII Redaction (`v3.5.0`):** `18` native MCP tools (adds `luma_pulse_weekly`, `luma_friction_log`, `luma_friction_candidates`), automatic PII/secret redaction, and `state_dir`/`vault_dir` symlink guards.
+
+---
+
 ## Modules (30 Skills · 7 Agents · Zero-Dep MCP & FTS5)
 
 | Module | Role | Scope |
