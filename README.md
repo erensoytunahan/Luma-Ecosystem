@@ -10,6 +10,12 @@ Günlük yaşam, web araştırması, masaüstü otomasyonu, belge/sunum üretimi
 
 ---
 
+## v3.6.0-way-of-avci Yenilikleri
+- **Çapraz Platform Haftalık Ar-Ge Zamanlayıcı (`luma-life schedule`):** macOS (`launchd`), Linux (`cron`) ve Windows (`schtasks`) için **yalnızca rapor + öneri** üreten güvenli zamanlayıcı (`enable`, `disable`, `status`, `--dry-run`). Otomatik uygulama (`--auto-apply`) zamanlanmış görevde kilitli/kapalıdır.
+- **Windows `install.ps1` Eşitliği:** `gate_cli_path`, `mcp_server_path` ve `mcp-config` çıktısı macOS/Linux `install.sh` ile eşitlendi.
+- **Modüler Kod Hijyeni & Sürüm Senkronu:** Statik HTML pano [`luma_dashboard.py`](./luma-life/scripts/luma_dashboard.py) modülüne ayrıldı (`luma_life.py` ~18 KB küçüldü), `luma-core/qwen_mcp.py` modernize edildi ve tüm `plugin.json` / MCP sürümleri `3.6.0` olarak eşitlendi.
+- **Güncellenmiş Rehberler:** [BASLANGIC.md](./BASLANGIC.md), [LUMA_REHBERI.md](./LUMA_REHBERI.md) ve [PROMPT_BOOK.md](./PROMPT_BOOK.md) Pulse, Vault, Plans, Friction, Pack ve Schedule akışlarıyla yenilendi.
+
 ## v3.5.0-way-of-avci Yenilikleri
 - **Sekmeli Web Uygulaması + `Cmd/Ctrl+K` Komut Paleti (`luma_ui.py`):** `luma_server.py`'den ayrılmış modüler arayüz (`All`, `Today & Pulse`, `Plans`, `Vault & Graph`, `Evolve & R&D`), canlı hızlı arama (`Cmd/Ctrl+K`), Koyu/Açık tema hafızası ve sıfır `.innerHTML`.
 - **Kapalı Döngü Sürtünme Takibi (`luma-life friction`):** Aynı `(project, fingerprint)` **2+ farklı oturumda** tekrarlandığında otomatik olarak haftalık Ar-Ge kuyruğuna düşer; çözüm sonrası yeni bir oturumda tekrarlarsa otomatik yeniden açılır.

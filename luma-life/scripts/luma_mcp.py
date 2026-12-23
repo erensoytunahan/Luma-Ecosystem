@@ -35,7 +35,7 @@ import luma_profile  # noqa: E402
 import luma_vault  # noqa: E402
 
 PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "luma-mcp", "version": "3.5.0"}
+SERVER_INFO = {"name": "luma-mcp", "version": "3.6.0"}
 
 _EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 _HOME_PATH_RE = re.compile(r"(/Users/[A-Za-z0-9._-]+|/home/[A-Za-z0-9._-]+)")
@@ -700,7 +700,7 @@ def main() -> int:
     except (AttributeError, OSError):
         pass
 
-    _log("Starting Luma STDIO MCP server v3.5.0")
+    _log("Starting Luma STDIO MCP server v3.6.0")
     for raw_line in sys.stdin:
         line = raw_line.strip()
         if not line:

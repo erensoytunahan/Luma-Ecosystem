@@ -8,6 +8,12 @@ Works natively across **Antigravity**, **Codex**, **Claude Code**, **Cursor**, a
 
 ---
 
+## What's New in v3.6.0-way-of-avci
+- **Cross-Platform Weekly R&D Scheduler (`luma-life schedule`):** Safe **report-only** scheduler for macOS (`launchd`), Linux (`cron`), and Windows (`schtasks`) supporting `enable`, `disable`, `status`, and `--dry-run`. Never passes `--auto-apply`.
+- **Windows `install.ps1` Parity:** Now registers `gate_cli_path`, `mcp_server_path`, and prints the `mcp-config` setup command just like `install.sh`.
+- **Code Hygiene & Version Sync:** Extracted static HTML dashboard into `luma_dashboard.py` (~18 KB smaller `luma_life.py`), modernized `luma-core/qwen_mcp.py`, and synced all four `plugin.json` manifests plus `luma-mcp` to `3.6.0`.
+- **Refreshed Guides:** Updated `BASLANGIC.md`, `LUMA_REHBERI.md`, and `PROMPT_BOOK.md` with Pulse, Vault, Plans, Friction, Pack, and Schedule workflows.
+
 ## What's New in v3.5.0-way-of-avci
 - **Tabbed Web App + `Cmd/Ctrl+K` Command Palette (`luma_ui.py`):** Modular UI extracted from `luma_server.py` (`All`, `Today & Pulse`, `Plans`, `Vault & Graph`, `Evolve & R&D`), live quick search (`Cmd/Ctrl+K`), persisted dark/light theme, and strictly zero `.innerHTML`.
 - **Closed-Loop Friction Tracking (`luma-life friction`):** Recurring `(project, fingerprint)` events across **2+ distinct sessions** automatically feed weekly R&D candidates and reopen if they recur after resolution.

@@ -73,3 +73,18 @@ Antigravity veya Codex içinde doğrudan kopyalayıp köşeli parantez `[...]` i
     > `Şu hatayı alıyorum: "[hata mesajı]". Kök nedeni kısaca açıkla, sadece gerekli yeri temizce düzelt ve temel bir test çalıştırarak çözüldüğünü doğrula.`
 26. **Kod İnceleme & Sadeleştirme:**
     > `Bu dosyadaki kodu incele: gereksiz karmaşık yerleri, olası hataları ve daha okunabilir hale getirmek için 3 pratik iyileştirmeyi öner.`
+
+---
+
+## v3.6 Hazır Komut İstemleri (Kopyala & Yapıştır)
+
+- **Sabah Açılış (Eco-Prompt):**
+  > `Luma pulse open çalıştır; dünkü devir notunu, geciken görevleri ve bugünün en kritik 3 adımını 8 satırda özetle.`
+- **Oturum Kapanış (Devir Notu):**
+  > `Bugün yaptığımız işi Luma pulse close ile devir notuna yaz, aktif planları vault/plans/ altına senkronla.`
+- **Haftalık Kişisel Ar-Ge:**
+  > `Luma pulse weekly çalıştır (auto-apply kapalı); bu haftanın özetini ve önerilen 3 iyileştirmeyi çıkar.`
+- **Haftalık Otomatik Rapor Zamanlama:**
+  > `Luma schedule enable --day sun --hour 20 komutunu önce --dry-run ile göster, uygunsa etkinleştir.`
+- **Paylaşılabilir Paket:**
+  > `Kendi custom-skills ve custom-rules dosyalarımı PII/güvenlik kontrolünden geçirip .luma-pack.zip olarak dışa aktar.`

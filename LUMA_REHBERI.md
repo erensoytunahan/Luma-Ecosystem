@@ -73,3 +73,12 @@ Artık Luma'nın yeni bir yeteneği var! İstersen bunu doğrudan asistana *"Lum
 - **Yedek Alma:** İstediğin zaman `luma-life export --format md --output ~/Desktop/yedek.md` komutuyla tüm kayıtlarını tek dosyaya yedekleyebilirsin.
 - **AI ile Paylaşılmaması Gerekenler:** Banka şifreleri, kredi kartı numaraları, T.C. kimlik numarası veya özel erişim anahtarlarını hiçbir AI sohbetine yazma.
 - **Geri Alma / Kaldırma:** Luma'yı kaldırmak istersen macOS'ta `bash install.sh --uninstall`, Windows'ta `.\install.ps1 -Uninstall` çalıştırman yeterlidir; kişisel notların (`~/.luma-life/`) silinmez.
+
+---
+
+## v3.6 Yeni Yetenekler (Teknik Bilgi Gerekmeden Kullanım)
+- **Canlı Pano & Komut Paleti (`luma-life app`):** Sekmeler (`Today & Pulse`, `Plans`, `Vault & Graph`, `Evolve & R&D`), `Cmd/Ctrl+K` hızlı arama ve Koyu/Açık tema.
+- **Obsidian Uyumlu Vault (`~/.luma-life/vault/`):** Notların, devir notların ve haftalık raporların temiz Markdown + `[[WikiLinks]]` + otomatik geri bağlantı (backlink) olarak saklanır.
+- **Uyarlanabilir Planlar (`luma-life plan`):** Yazılımcıysan PRD, oyun geliştiriciysen GDD, araştırmacıysan araştırma planı, öğrenciysen hedef planı olarak şekillenir.
+- **Haftalık Rapor Zamanlayıcı (`luma-life schedule enable`):** Her Pazar akşamı (ya da seçtiğin günde) yalnızca **rapor ve öneri** üretir; önerileri sen onaylamadan asla otomatik uygulamaz.
+- **Paylaşılabilir Paketler (`luma-life pack export/import`):** Kendi oluşturduğun skill/şablon/kural setlerini güvenlik duvarından (`luma-gate`, PII, Zip-Slip, SHA-256) geçirerek paylaşabilirsin.

@@ -204,14 +204,22 @@ $CliPathFile = Join-Path $StateDir "cli_path"
 $CliScript = Join-Path $RootDir "luma-life\scripts\luma_life.py"
 $FilesCliPathFile = Join-Path $StateDir "files_cli_path"
 $FilesCliScript = Join-Path $RootDir "luma-desk\scripts\luma_files.py"
+$GateCliPathFile = Join-Path $StateDir "gate_cli_path"
+$GateCliScript = Join-Path $RootDir "luma-build\scripts\luma_gate.py"
+$McpPathFile = Join-Path $StateDir "mcp_server_path"
+$McpScript = Join-Path $RootDir "luma-life\scripts\luma_mcp.py"
 
 Write-Host ""
 if ($Uninstall) {
-    if ((Test-Path -LiteralPath $CliPathFile) -and ((Get-Content -LiteralPath $CliPathFile -Raw).Trim() -ieq $CliScript)) {
-        Remove-Item -LiteralPath $CliPathFile -Force
-    }
-    if ((Test-Path -LiteralPath $FilesCliPathFile) -and ((Get-Content -LiteralPath $FilesCliPathFile -Raw).Trim() -ieq $FilesCliScript)) {
-        Remove-Item -LiteralPath $FilesCliPathFile -Force
+    foreach ($pair in @(
+        @($CliPathFile, $CliScript),
+        @($FilesCliPathFile, $FilesCliScript),
+        @($GateCliPathFile, $GateCliScript),
+        @($McpPathFile, $McpScript)
+    )) {
+        if ((Test-Path -LiteralPath $pair[0]) -and ((Get-Content -LiteralPath $pair[0] -Raw).Trim() -ieq $pair[1])) {
+            Remove-Item -LiteralPath $pair[0] -Force
+        }
     }
     Write-Host "[OK] Luma Ecosystem removed."
 } else {
@@ -220,6 +228,10 @@ if ($Uninstall) {
     }
     Set-Content -LiteralPath $CliPathFile -Value $CliScript -Encoding UTF8
     Set-Content -LiteralPath $FilesCliPathFile -Value $FilesCliScript -Encoding UTF8
+    Set-Content -LiteralPath $GateCliPathFile -Value $GateCliScript -Encoding UTF8
+    Set-Content -LiteralPath $McpPathFile -Value $McpScript -Encoding UTF8
     Write-Host "[OK] Luma Ecosystem installed."
-    Write-Host "Run 'python `"$RootDir\doctor.py`"' to verify your setup."
+    Write-Host "Verify setup : python `"$RootDir\doctor.py`""
+    Write-Host "Live web app : python `"$CliScript`" app"
+    Write-Host "MCP config   : python `"$CliScript`" mcp-config"
 }

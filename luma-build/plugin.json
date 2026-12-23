@@ -1,7 +1,7 @@
 {
   "name": "luma-build",
   "displayName": "Luma Build",
-  "version": "3.0.0",
+  "version": "3.6.0",
   "description": "Project planning, coding, testing, and deterministic Luma Gate (stack detection, 100% static secret/security/slop scanner, and content-tree-bound verification receipts).",
   "author": "avci (avcomr)",
   "lineage": {

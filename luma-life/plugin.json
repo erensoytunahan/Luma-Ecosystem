@@ -1,7 +1,7 @@
 {
   "name": "luma-life",
   "displayName": "Luma Life",
-  "version": "3.0.0",
+  "version": "3.6.0",
   "description": "Local-first Personal AI OS: zero-dep STDIO MCP server, Turkish-safe SQLite FTS5 memory, adaptive user profile, safe R&D inbox, live 127.0.0.1 web app, and tasks/notes/budget.",
   "author": "avci (avcomr)",
   "lineage": {

@@ -74,3 +74,24 @@ Kurulum bittikten sonra Antigravity veya Codex'e şu 5 cümleden birini doğruda
 - 25+ hazır kopyala-yapıştır istem için: **[PROMPT_BOOK.md](./PROMPT_BOOK.md)**
 - Hazır belge, seyahat, bütçe, tercih ve sade proje şablonları için: **[templates/](./templates/)**
 - Tüm teknik detaylar için: **[README.md](./README.md)**
+
+---
+
+## v3.6 Hızlı Günlük Akış (3 Dakika)
+```bash
+# 1) Canlı web uygulamasını aç (ilk açılışta 1 adımlı kurulum sihirbazı çıkar)
+python3 luma-life/scripts/luma_life.py app
+
+# 2) Güne başlarken: kısa, kota-dostu Eco-Prompt
+python3 luma-life/scripts/luma_life.py pulse open
+
+# 3) Oturum biterken: otomatik devir notu + Obsidian uyumlu Vault senkronu
+python3 luma-life/scripts/luma_life.py pulse close --project my-app --next "Sıradaki adım"
+
+# 4) Haftalık Ar-Ge raporu (yalnızca rapor + öneri, kullanıcı onayı olmadan uygula yok)
+python3 luma-life/scripts/luma_life.py pulse weekly
+python3 luma-life/scripts/luma_life.py schedule enable --day sun --hour 20
+
+# 5) MCP ayarını herhangi bir AI aracına bağla
+python3 luma-life/scripts/luma_life.py mcp-config
+```
