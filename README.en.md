@@ -15,6 +15,7 @@ Works natively across **Antigravity**, **Codex**, **Claude Code**, **Cursor**, a
 - **Refreshed Guides:** Updated `BASLANGIC.md`, `LUMA_REHBERI.md`, and `PROMPT_BOOK.md` with Pulse, Vault, Plans, Friction, Pack, and Schedule workflows.
 - **Editorial Discipline & Anti-Slop Check (`luma-life editorial check` + `luma-editorial` skill):** Read-only TR/EN linter for clichés, robotic bold-label lists, unsourced claims (`[SOURCE NEEDED]`), and flat sentence cadence (`--mode academic`). Never auto-rewrites prose; also exposed via MCP as `luma_editorial_check`.
 - **Two-Stage Personal R&D & Pruning (`luma-life evolve brief` / `review`):** Extracts a privacy-safe 14-day brief excluding `expenses` (`luma_evolve_brief`), stages AI-tailored proposals behind PII + `luma-gate` checks strictly as `pending` (`luma_evolve_propose`), and reviews applied upgrades after 14 days for keep/revise/prune (`luma_evolve_review`).
+- **Voice DNA & Style Drift (`luma-life voice learn` / `card` + `--voice`):** Learns a local numerical writing fingerprint (`voice_dna.json`, zero raw text stored) across context styles (`default`, `academic`, `work`), exposes `luma_voice_card` via MCP, and flags voice drift inside `editorial check --voice`.
 
 ## What's New in v3.5.0-way-of-avci
 - **Tabbed Web App + `Cmd/Ctrl+K` Command Palette (`luma_ui.py`):** Modular UI extracted from `luma_server.py` (`All`, `Today & Pulse`, `Plans`, `Vault & Graph`, `Evolve & R&D`), live quick search (`Cmd/Ctrl+K`), persisted dark/light theme, and strictly zero `.innerHTML`.

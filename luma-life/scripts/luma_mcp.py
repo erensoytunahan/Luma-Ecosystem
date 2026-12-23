@@ -35,12 +35,13 @@ import luma_plans  # noqa: E402
 import luma_profile  # noqa: E402
 import luma_rd  # noqa: E402
 import luma_vault  # noqa: E402
+import luma_voice  # noqa: E402
 
 PROTOCOL_VERSION = "2024-11-05"
 SERVER_INFO = {"name": "luma-mcp", "version": "3.6.0"}
 
-_EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
-_HOME_PATH_RE = re.compile(r"(/Users/[A-Za-z0-9._-]+|/home/[A-Za-z0-9._-]+)")
+_EMAIL_RE = re.compile(r"[^\s@<>\"'(),;:/\\]{1,64}@[^\s@<>\"'(),;:/\\]{1,253}\.[^\s@<>\"'(),;:/\\.]{2,24}")
+_HOME_PATH_RE = re.compile(r"(?:/Users/[^/\s\"']+|/home/[^/\s\"']+)")
 _CRED_RE = re.compile(r"\b(?:sk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{12,}|AKIA[0-9A-Z]{12,})\b")
 
 
@@ -309,6 +310,7 @@ TOOLS: list[dict[str, Any]] = [
                 "text": {"type": "string", "description": "Inline prose to inspect (max 512 KB)."},
                 "mode": {"type": "string", "enum": ["general", "academic"]},
                 "lang": {"type": "string", "enum": ["auto", "tr", "en"]},
+                "voice_style": {"type": "string", "description": "Optional Voice DNA style to compare against (e.g. default, academic, work)."},
             },
         },
     },
@@ -347,6 +349,16 @@ TOOLS: list[dict[str, Any]] = [
             "type": "object",
             "properties": {
                 "min_age_days": {"type": "integer", "minimum": 0},
+            },
+        },
+    },
+    {
+        "name": "luma_voice_card",
+        "description": "Return a compact, local Voice DNA style card (metrics + personal rules, zero raw sample text) so writing stays in the user's own voice.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "style": {"type": "string", "description": "Context style name (default: 'default')."},
             },
         },
     },
@@ -675,7 +687,8 @@ def _call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
                 return _err_tool("Provide inline 'text' string to inspect (MCP tool does not read host files).")
             mode = str(args.get("mode") or "general")
             lang = str(args.get("lang") or "auto")
-            res = luma_editorial.analyze_text(args["text"], mode=mode, lang=lang)
+            voice_style = str(args.get("voice_style") or "")
+            res = luma_editorial.analyze_text(args["text"], mode=mode, lang=lang, voice_style=voice_style)
             return _ok_tool(res)
 
         if name == "luma_evolve_brief":
@@ -703,6 +716,9 @@ def _call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
             return _ok_tool(
                 luma_rd.review_applied_upgrades(min_age_days=int(args.get("min_age_days", 14)))
             )
+
+        if name == "luma_voice_card":
+            return _ok_tool(luma_voice.build_voice_card(str(args.get("style") or "default")))
 
         return _err_tool(f"Unknown tool: {name}")
     except (KeyError, ValueError, TypeError) as exc:

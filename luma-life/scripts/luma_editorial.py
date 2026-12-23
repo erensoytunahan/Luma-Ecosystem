@@ -84,8 +84,8 @@ _CITATION_RE = re.compile(
     r"|\bsource\s*:\s*\S+)",
     re.IGNORECASE,
 )
-_EMAIL_REDACT_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
-_HOME_REDACT_RE = re.compile(r"(/Users/[A-Za-z0-9._-]+|/home/[A-Za-z0-9._-]+)")
+_EMAIL_REDACT_RE = re.compile(r"[^\s@<>\"'(),;:/\\]{1,64}@[^\s@<>\"'(),;:/\\]{1,253}\.[^\s@<>\"'(),;:/\\.]{2,24}")
+_HOME_REDACT_RE = re.compile(r"(?:/Users/[^/\s\"']+|/home/[^/\s\"']+)")
 _CRED_REDACT_RE = re.compile(r"\b(?:sk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{12,}|AKIA[0-9A-Z]{12,})\b")
 _YEAR_RE = re.compile(r"\b(?:19|20)\d{2}\b")
 _NUM_RE = re.compile(r"\b\d+(?:[.,]\d+)?\b")
@@ -238,6 +238,7 @@ def analyze_text(
     mode: str = "general",
     lang: str = "auto",
     max_bytes: int = MAX_INPUT_BYTES,
+    voice_style: str = "",
 ) -> dict[str, Any]:
     if mode not in VALID_MODES:
         raise ValueError(f"Invalid mode '{mode}'. Choose from: {', '.join(VALID_MODES)}")
@@ -405,6 +406,14 @@ def analyze_text(
             ),
         )
 
+    # 6) Optional Voice DNA drift comparison (read-only)
+    voice_key = ""
+    if voice_style and str(voice_style).strip():
+        import luma_voice
+
+        voice_key = luma_voice.validate_style(str(voice_style))
+        findings.extend(luma_voice.compare_text_to_style(non_code_text, style=voice_key))
+
     truncated = len(findings) > MAX_FINDINGS
     if truncated:
         findings = findings[:MAX_FINDINGS]
@@ -433,7 +442,7 @@ def analyze_text(
         ]
     )
 
-    return {
+    result: dict[str, Any] = {
         "ok": True,
         "mode": mode,
         "lang": detected_lang,
@@ -450,6 +459,9 @@ def analyze_text(
         "truncated": truncated,
         "guidance": guidance,
     }
+    if voice_key:
+        result["voice_style"] = voice_key
+    return result
 
 
 def analyze_file(
@@ -459,6 +471,7 @@ def analyze_file(
     lang: str = "auto",
     max_bytes: int = MAX_INPUT_BYTES,
     allowed_root: str | Path | None = None,
+    voice_style: str = "",
 ) -> dict[str, Any]:
     target = Path(path).expanduser()
     # Reject symlinks on the target and parent chain inside allowed_root when set.
@@ -506,7 +519,7 @@ def analyze_file(
     except UnicodeDecodeError as exc:
         raise ValueError(f"File must be valid UTF-8 text: {target.name}") from exc
 
-    result = analyze_text(raw, mode=mode, lang=lang, max_bytes=max_bytes)
+    result = analyze_text(raw, mode=mode, lang=lang, max_bytes=max_bytes, voice_style=voice_style)
     result["file"] = target.name
     return result
 

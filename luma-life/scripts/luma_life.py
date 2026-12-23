@@ -29,6 +29,7 @@ import luma_plans  # noqa: E402
 import luma_profile  # noqa: E402
 import luma_rd  # noqa: E402
 import luma_vault  # noqa: E402
+import luma_voice  # noqa: E402
 
 ORIGIN_TEXT = (
     "way_of_avci\n"
@@ -832,15 +833,68 @@ def cmd_editorial(args: argparse.Namespace) -> int:
         if has_file == has_text:
             raise ValueError("Provide exactly one of <file> or --text.")
         if has_file:
-            res = luma_editorial.analyze_file(args.file, mode=args.mode, lang=args.lang)
+            res = luma_editorial.analyze_file(
+                args.file, mode=args.mode, lang=args.lang, voice_style=args.voice or ""
+            )
         else:
-            res = luma_editorial.analyze_text(args.text, mode=args.mode, lang=args.lang)
+            res = luma_editorial.analyze_text(
+                args.text, mode=args.mode, lang=args.lang, voice_style=args.voice or ""
+            )
         if args.json:
             print(json.dumps(res, indent=2, ensure_ascii=False))
         else:
             print(luma_editorial.format_report(res), end="")
         return 0
     raise ValueError(f"Unknown editorial action: {action}")
+
+
+def cmd_voice(args: argparse.Namespace) -> int:
+    action = args.voice_action
+    if action == "learn":
+        if args.text is not None:
+            res = luma_voice.learn_from_texts([args.text], style=args.style, lang=args.lang)
+        elif args.files:
+            res = luma_voice.learn_from_files(args.files, style=args.style, lang=args.lang)
+        else:
+            raise ValueError("Provide one or more sample files or --text.")
+        if args.json:
+            print(json.dumps(res, indent=2, ensure_ascii=False))
+        else:
+            prof = res["profile"]
+            m = prof["metrics"]
+            print(
+                f"[OK] Voice DNA updated ({prof['style']}, lang={prof['lang']}, samples={prof['samples_count']}): "
+                f"avg={m['avg_sentence_words']} words, stdev={m['sentence_stdev']}, "
+                f"bullets={int(round(m['bullet_line_ratio'] * 100))}%, perspective={m['perspective']}"
+            )
+        return 0
+    if action == "show":
+        rec = luma_voice.get_style(args.style)
+        if args.json:
+            print(json.dumps({"ok": True, "found": bool(rec), "styles": luma_voice.list_styles(), "profile": rec}, indent=2, ensure_ascii=False))
+        elif not rec:
+            print(f"No Voice DNA profile found for style '{args.style}'. Available: {', '.join(luma_voice.list_styles()) or 'none'}")
+        else:
+            print(luma_voice.build_voice_card(args.style)["card_text"])
+        return 0
+    if action == "card":
+        card = luma_voice.build_voice_card(args.style)
+        if args.json:
+            print(json.dumps(card, indent=2, ensure_ascii=False))
+        elif not card["found"]:
+            print(f"No Voice DNA profile found for style '{card['style']}'.")
+        else:
+            print(card["card_text"])
+        return 0
+    if action == "rule-add":
+        res = luma_voice.add_rule(args.rule, style=args.style)
+        print(json.dumps(res, indent=2, ensure_ascii=False) if args.json else f"[OK] Voice rule saved ({res['style']}, total={len(res['rules'])}).")
+        return 0
+    if action == "reset":
+        res = luma_voice.reset_style(args.style, all_styles=bool(args.all))
+        print(json.dumps(res, indent=2, ensure_ascii=False) if args.json else f"[OK] Voice DNA reset: {res}")
+        return 0
+    raise ValueError(f"Unknown voice action: {action}")
 
 
 def cmd_mcp_config(_args: argparse.Namespace) -> int:
@@ -1366,8 +1420,33 @@ def build_parser() -> argparse.ArgumentParser:
     ed_c.add_argument("--text", default=None, help="Inline text to inspect")
     ed_c.add_argument("--mode", choices=luma_editorial.VALID_MODES, default="general")
     ed_c.add_argument("--lang", choices=luma_editorial.VALID_LANGS, default="auto")
+    ed_c.add_argument("--voice", default="", help="Optional Voice DNA style to compare against")
     ed_c.add_argument("--json", action="store_true")
     p_ed.set_defaults(func=cmd_editorial)
+
+    p_vc = sub.add_parser("voice", help="Local Voice DNA style profile (never stores raw sample text)")
+    vc_sub = p_vc.add_subparsers(dest="voice_action", required=True)
+    vc_l = vc_sub.add_parser("learn", help="Extract writing fingerprint from sample files or --text")
+    vc_l.add_argument("files", nargs="*", help="UTF-8 sample files")
+    vc_l.add_argument("--text", default=None, help="Inline sample text")
+    vc_l.add_argument("--style", default="default", help="Context style (e.g. default, academic, work)")
+    vc_l.add_argument("--lang", choices=("auto", "tr", "en"), default="auto")
+    vc_l.add_argument("--json", action="store_true")
+    vc_s = vc_sub.add_parser("show", help="Show saved Voice DNA profile")
+    vc_s.add_argument("--style", default="default")
+    vc_s.add_argument("--json", action="store_true")
+    vc_c = vc_sub.add_parser("card", help="Print compact Voice DNA prompt card")
+    vc_c.add_argument("--style", default="default")
+    vc_c.add_argument("--json", action="store_true")
+    vc_r = vc_sub.add_parser("rule-add", help="Add a personal style rule")
+    vc_r.add_argument("rule")
+    vc_r.add_argument("--style", default="default")
+    vc_r.add_argument("--json", action="store_true")
+    vc_x = vc_sub.add_parser("reset", help="Reset a style or all Voice DNA profiles")
+    vc_x.add_argument("--style", default="default")
+    vc_x.add_argument("--all", action="store_true")
+    vc_x.add_argument("--json", action="store_true")
+    p_vc.set_defaults(func=cmd_voice)
 
     return parser
 

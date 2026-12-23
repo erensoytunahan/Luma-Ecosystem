@@ -92,3 +92,5 @@ Antigravity veya Codex içinde doğrudan kopyalayıp köşeli parantez `[...]` i
   > `luma-life editorial check rapor.md --mode academic çalıştır; metni otomatik yeniden yazmadan klişe, tekdüze ritim ve kaynaksız iddiaları satır numaralı olarak listele.`
 - **Canlı Kişisel Ar-Ge & Budama:**
   > `luma_evolve_brief ile son 14 günün özetini oku, aktif konularıma özel tek bir hafif skill/kural tasarla ve luma_evolve_propose ile onaya gönder; ardından luma_evolve_review ile eski yükseltmeleri kontrol et.`
+- **Voice DNA (Kendi Yazım Tarzınla Hizalama):**
+  > `luma-life voice learn yazi1.md yazi2.md --style academic çalıştır; ardından yazarken luma_voice_card kartını oku ve bitince editorial check rapor.md --mode academic --voice academic ile kontrol et.`
