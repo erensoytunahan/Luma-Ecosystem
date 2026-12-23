@@ -44,6 +44,20 @@ class TestLumaNonTechUX(unittest.TestCase):
         self.assertTrue(win_bat.is_file())
         self.assertIn("luma_life.py app", win_bat.read_text(encoding="utf-8"))
 
+        agents_md = ROOT_DIR / "AGENTS.md"
+        self.assertTrue(agents_md.is_file())
+        self.assertIn("Luma Ecosystem", agents_md.read_text(encoding="utf-8"))
+
+        mac_inst = ROOT_DIR / "Luma-Kur.command"
+        self.assertTrue(mac_inst.is_file())
+        self.assertTrue(os.access(mac_inst, os.X_OK))
+        res_inst = subprocess.run(["bash", "-n", str(mac_inst)], capture_output=True, text=True, check=False)
+        self.assertEqual(res_inst.returncode, 0, res_inst.stderr)
+
+        win_inst = ROOT_DIR / "Luma-Kur.bat"
+        self.assertTrue(win_inst.is_file())
+        self.assertIn("install.ps1", win_inst.read_text(encoding="utf-8"))
+
     def test_ui_has_writing_and_quick_cards_without_innerhtml(self) -> None:
         html = luma_ui.render_app_html("tok123")
         self.assertIn('id="writing-voice-card"', html)

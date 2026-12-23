@@ -19,6 +19,8 @@ Tercihler `~/.luma-life/tercihlerim.md` içinde. Aylık bütçe limiti sen belir
 
 ## Adım 1 — Yeni kurulum
 
+Terminal kullanmak istemiyorsan doğrudan **`Luma-Kur.command`** (macOS) veya **`Luma-Kur.bat`** (Windows) dosyasına çift tıklayabilirsin. Yalnızca bu klasörü Antigravity/Codex/Cursor içinde açsan bile kök `AGENTS.md` sayesinde Luma otomatik tanınır.
+
 **macOS / Linux:**
 ```bash
 printf "Depo adresi: " && read -r repo
