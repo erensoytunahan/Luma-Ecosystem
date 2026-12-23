@@ -336,7 +336,8 @@ def weekly_rd(
     proposals_created: list[dict[str, Any]] = []
     try:
         analyzed = luma_evolve.analyze_and_propose(profile, luma_memory.db_path())
-        for item in analyzed.get("created") or []:
+        items = analyzed if isinstance(analyzed, list) else (analyzed.get("created") or [])
+        for item in items:
             proposals_created.append(item)
     except Exception:
         pass

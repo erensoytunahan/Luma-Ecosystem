@@ -33,6 +33,7 @@ import luma_gate  # noqa: E402
 import luma_memory  # noqa: E402
 import luma_plans  # noqa: E402
 import luma_profile  # noqa: E402
+import luma_rd  # noqa: E402
 import luma_vault  # noqa: E402
 
 PROTOCOL_VERSION = "2024-11-05"
@@ -308,6 +309,44 @@ TOOLS: list[dict[str, Any]] = [
                 "text": {"type": "string", "description": "Inline prose to inspect (max 512 KB)."},
                 "mode": {"type": "string", "enum": ["general", "academic"]},
                 "lang": {"type": "string", "enum": ["auto", "tr", "en"]},
+            },
+        },
+    },
+    {
+        "name": "luma_evolve_brief",
+        "description": "Privacy-safe passive R&D brief summarizing recent topics, bottlenecks, recurring frictions, and installed custom skills (strictly excludes expenses).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "days": {"type": "integer", "minimum": 1, "maximum": 90},
+                "project": {"type": "string"},
+            },
+        },
+    },
+    {
+        "name": "luma_evolve_propose",
+        "description": "Stage a tailored skill, template, or rule proposal into the pending Upgrade Inbox after PII, size, and luma-gate verification. Never auto-applies.",
+        "inputSchema": {
+            "type": "object",
+            "required": ["title", "domain", "kind", "summary", "body"],
+            "properties": {
+                "title": {"type": "string"},
+                "domain": {"type": "string"},
+                "kind": {"type": "string", "enum": ["skill", "template", "rule"]},
+                "summary": {"type": "string"},
+                "body": {"type": "string"},
+                "rationale": {"type": "string"},
+                "slug": {"type": "string"},
+            },
+        },
+    },
+    {
+        "name": "luma_evolve_review",
+        "description": "Review applied custom upgrades against age and recurring friction to recommend keep, revise_or_rollback, prune_or_reapply, or wait.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "min_age_days": {"type": "integer", "minimum": 0},
             },
         },
     },
@@ -638,6 +677,32 @@ def _call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
             lang = str(args.get("lang") or "auto")
             res = luma_editorial.analyze_text(args["text"], mode=mode, lang=lang)
             return _ok_tool(res)
+
+        if name == "luma_evolve_brief":
+            return _ok_tool(
+                luma_rd.build_evolve_brief(
+                    days=int(args.get("days", 14)),
+                    project=str(args.get("project", "")),
+                )
+            )
+
+        if name == "luma_evolve_propose":
+            return _ok_tool(
+                luma_rd.stage_verified_proposal(
+                    title=str(args["title"]),
+                    domain=str(args["domain"]),
+                    kind=str(args["kind"]),
+                    summary=str(args["summary"]),
+                    body=str(args["body"]),
+                    rationale=str(args.get("rationale", "")),
+                    slug=str(args.get("slug", "")),
+                )
+            )
+
+        if name == "luma_evolve_review":
+            return _ok_tool(
+                luma_rd.review_applied_upgrades(min_age_days=int(args.get("min_age_days", 14)))
+            )
 
         return _err_tool(f"Unknown tool: {name}")
     except (KeyError, ValueError, TypeError) as exc:

@@ -584,14 +584,23 @@ def apply_proposal(proposal_id: str) -> dict[str, Any]:
         raise ValueError(f"Proposal '{proposal_id}' is already '{proposal.get('status')}'.")
 
     dest = target_path_for(str(proposal["kind"]), str(proposal["slug"]))
+    base_real = state_dir().resolve()
+    rel_dest = dest.absolute().relative_to(state_dir().absolute())
+    cur_check = base_real
+    for part in rel_dest.parts:
+        cur_check = cur_check / part
+        if cur_check.is_symlink():
+            raise ValueError(f"Refusing to write through symlink: {part}")
+
     snapshot = create_snapshot(f"apply-{proposal['slug']}")
 
     content = str(proposal["body"])
     if proposal["kind"] == "skill" and not content.lstrip().startswith("---"):
+        clean_summary = " ".join(str(proposal.get("summary") or "").splitlines()).replace('"', '\\"')
         header = (
             "---\n"
             f"name: {proposal['slug']}\n"
-            f"description: {proposal['summary']}\n"
+            f'description: "{clean_summary}"\n'
             "---\n\n"
         )
         content = header + content

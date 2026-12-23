@@ -27,6 +27,7 @@ import luma_evolve  # noqa: E402
 import luma_memory  # noqa: E402
 import luma_plans  # noqa: E402
 import luma_profile  # noqa: E402
+import luma_rd  # noqa: E402
 import luma_vault  # noqa: E402
 
 ORIGIN_TEXT = (
@@ -474,7 +475,7 @@ def cmd_evolve(args: argparse.Namespace) -> int:
                 print(f"    {item['summary']}")
         return 0
     if action == "propose":
-        proposal = luma_evolve.propose_upgrade(
+        res = luma_rd.stage_verified_proposal(
             title=args.title,
             domain=args.domain,
             kind=args.kind,
@@ -483,7 +484,7 @@ def cmd_evolve(args: argparse.Namespace) -> int:
             rationale=args.rationale or "",
             slug=args.slug or "",
         )
-        print(f"[OK] Proposal added to inbox: {proposal['id']}")
+        print(f"[OK] Proposal added to inbox (gate {res['gate_score']}/100): {res['proposal']['id']}")
         return 0
     if action == "apply":
         result = luma_evolve.apply_proposal(args.id)
@@ -500,6 +501,20 @@ def cmd_evolve(args: argparse.Namespace) -> int:
     if action == "rollback":
         result = luma_evolve.rollback_snapshot(args.snapshot_id)
         print(f"[OK] Rolled back snapshot: {result['snapshot_id']} ({result['restored_entries']} entries)")
+        return 0
+    if action == "brief":
+        brief = luma_rd.build_evolve_brief(days=args.days, project=args.project or "")
+        if args.json:
+            print(json.dumps(brief, indent=2, ensure_ascii=False))
+        else:
+            print(luma_rd.format_brief(brief), end="")
+        return 0
+    if action == "review":
+        review = luma_rd.review_applied_upgrades(min_age_days=args.min_days)
+        if args.json:
+            print(json.dumps(review, indent=2, ensure_ascii=False))
+        else:
+            print(luma_rd.format_review(review), end="")
         return 0
     raise ValueError(f"Unknown evolve action: {action}")
 
@@ -1080,6 +1095,13 @@ def build_parser() -> argparse.ArgumentParser:
     ev_rj.add_argument("id")
     ev_rb = ev_sub.add_parser("rollback", help="Restore a pre-apply snapshot")
     ev_rb.add_argument("snapshot_id")
+    ev_br = ev_sub.add_parser("brief", help="Build a privacy-safe passive R&D signal brief (excludes expenses)")
+    ev_br.add_argument("--days", type=int, default=14)
+    ev_br.add_argument("--project", default="")
+    ev_br.add_argument("--json", action="store_true")
+    ev_rv = ev_sub.add_parser("review", help="Review applied custom upgrades for keep/revise/prune")
+    ev_rv.add_argument("--min-days", type=int, default=14)
+    ev_rv.add_argument("--json", action="store_true")
     p_ev.set_defaults(func=cmd_evolve)
 
     p_brief = sub.add_parser("brief", help="Günlük özet çıkar")
