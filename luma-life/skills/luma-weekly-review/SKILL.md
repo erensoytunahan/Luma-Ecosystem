@@ -15,4 +15,4 @@ Use this skill for a calm, 5-minute weekly check-in and planning session.
    - Spending Snapshot: Month-to-date spending vs. monthly cap.
 3. **Plan Next Week:** Propose the **Top 3 priorities** for the upcoming week and ask the user what should be added, deferred, or dropped.
 
-Varsa `~/.luma-life/tercihlerim.md` dosyasındaki dil ve iş akışı tercihlerini mevcut istekle uyumlu olduğu ölçüde kullan.
+Respect local preferences in `~/.luma-life/preferences.md` or the legacy `tercihlerim.md` when compatible with the current request.

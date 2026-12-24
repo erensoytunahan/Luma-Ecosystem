@@ -19,4 +19,4 @@ Locate `luma_files.py` via `~/.luma-life/files_cli_path` (written by `install.sh
 2. Never delete user files automatically; prefer moving into categorized subfolders and confirm before any deletion.
 3. Provide OS-specific app guidance (macOS Finder/Shortcuts/Preview or Windows Explorer/PowerToys) matching the user's machine.
 
-Varsa `~/.luma-life/tercihlerim.md` dosyasındaki dil ve iş akışı tercihlerini mevcut istekle uyumlu olduğu ölçüde kullan.
+Respect local preferences in `~/.luma-life/preferences.md` or the legacy `tercihlerim.md` when compatible with the current request.

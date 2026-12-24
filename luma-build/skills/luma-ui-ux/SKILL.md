@@ -1,16 +1,16 @@
 ---
 name: luma-ui-ux
-description: Ekran tasarımı, etkileşim, erişilebilirlik ve tasarım tutarlılığı.
+description: Review screen design, interaction, accessibility and consistency.
 ---
 
-# luma-ui-ux
+# Ui Ux
 
-Önce projenin mevcut bileşenlerini ve tasarım değişkenlerini incele. Yazı boyutu, renk, etiketsiz düğme ve kırpılma adaylarını kontrol et. Görsel QA çıktısı varsa yeniden kullan. Dar ve geniş ekranda odak sırası, klavye, kontrast, yükleniyor, boş ve hata durumlarını ayrıca dene. Özel platformlarda eşdeğer yerel önizleme kullan. Yalnız güvenilir, yan etkisiz yerel test sayfasında çalıştır. GET veri yazabilir. Gerçek kullanıcı verisi içeren görüntüleri saklama. Çıktı için yeni geçici dizin adı kullan.
+Inspect existing components and design tokens. Check typography, colors, labels and clipping. Reuse visual QA results. Verify focus order, keyboard input, contrast, loading, empty and error states at narrow and wide sizes. Use native previews where appropriate. Use a fresh temporary output directory and trusted, side-effect-free local pages only. Even GET requests can write data. Never retain screenshots containing real user data.
 
-Proje kökünde örnek komutu gerçek girdilere uyarla.
+Adapt this example at the project root.
 
 ```sh
-~/.luma-life/bin/luma-suite visual inceleme http://127.0.0.1:8080/ --ready main
+~/.luma-life/bin/luma-suite visual review http://127.0.0.1:8080/ --ready main
 ```
 
-Araç yoksa proje içi eşdeğer kontrolü uygula ve doğrulama sınırını belirt.
+If the tool is unavailable, run an equivalent project check and describe its limits.

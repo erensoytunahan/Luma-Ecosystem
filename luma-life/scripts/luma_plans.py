@@ -55,108 +55,106 @@ def recommended_kind(profile: dict[str, Any]) -> str:
 
 
 def adaptive_blueprint(profile: dict[str, Any], title: str, kind: str = "") -> dict[str, Any]:
-    lang = str(profile.get("language", "tr")).strip().lower()
     domain = str(profile.get("domain", "general")).strip().lower()
     level = str(profile.get("skill_level", "beginner")).strip().lower()
     chosen_kind = normalize_kind(kind) if kind else recommended_kind(profile)
-    is_en = lang == "en"
 
     if chosen_kind == "gdd":
         return {
             "kind": chosen_kind,
-            "scope_in": "Core loop, controls, vertical slice, key risks." if is_en else "Temel oyun döngüsü, kontroller, dikey kesit ve temel riskler.",
-            "scope_out": "Multiplayer, full campaign, final store marketing." if is_en else "Çok oyunculu mod, tüm senaryo, mağaza pazarlaması.",
-            "acceptance_criteria": "Playable core loop with zero blocker bugs." if is_en else "Blocker hatası olmadan oynanabilir temel döngü.",
+            "scope_in": "Core loop, controls, vertical slice, key risks.",
+            "scope_out": "Multiplayer, full campaign, final store marketing.",
+            "acceptance_criteria": "Playable core loop with zero blocker bugs.",
             "custom_sections": {
-                ("Player Fantasy" if is_en else "Oyuncu Hissi"): "" if is_en else "",
-                ("Asset Style" if is_en else "Görsel / Ses Tarzı"): "",
+                ("Player Fantasy"): "",
+                ("Asset Style"): "",
             },
             "milestones": [
-                ("M1", "Core loop prototype" if is_en else "Temel döngü prototipi", "Playable test scene" if is_en else "Oynanabilir test sahnesi"),
-                ("M2", "Vertical slice" if is_en else "Dikey kesit (Vertical Slice)", "Art/audio pass + 1 complete level" if is_en else "Görsel/ses uyumu + 1 tam bölüm"),
-                ("M3", "Playtest & polish" if is_en else "Playtest & cila", "Fix blocker bugs and tune game feel" if is_en else "Blocker düzeltme ve hissiyat ayarı"),
+                ("M1", "Core loop prototype", "Playable test scene"),
+                ("M2", "Vertical slice", "Art/audio pass + 1 complete level"),
+                ("M3", "Playtest & polish", "Fix blocker bugs and tune game feel"),
             ],
         }
 
     if chosen_kind == "research_plan":
         return {
             "kind": chosen_kind,
-            "scope_in": "Hypothesis, protocol design, controls, verification." if is_en else "Hipotez, protokol tasarımı, kontroller ve doğrulama.",
-            "scope_out": "Unverified claims or unsupported conclusions." if is_en else "Doğrulanmamış iddialar ve kanıtsız sonuçlar.",
-            "acceptance_criteria": "All citations/DOIs checked and limitations documented." if is_en else "Tüm kaynak/DOI kontrolleri ve sınırlılıklar belgelenmiş.",
+            "scope_in": "Hypothesis, protocol design, controls, verification.",
+            "scope_out": "Unverified claims or unsupported conclusions.",
+            "acceptance_criteria": "All citations/DOIs checked and limitations documented.",
             "custom_sections": {
-                ("Controls & Variables" if is_en else "Kontroller ve Değişkenler"): "",
-                ("Key Sources / DOI" if is_en else "Ana Kaynaklar / DOI"): "",
+                ("Controls & Variables"): "",
+                ("Key Sources / DOI"): "",
             },
             "milestones": [
-                ("M1", "Literature & hypothesis" if is_en else "Literatür ve hipotez", "Sourced review table" if is_en else "Kaynaklı literatür özeti"),
-                ("M2", "Protocol & data collection" if is_en else "Protokol ve veri toplama", "Clean verified dataset" if is_en else "Temiz ve doğrulanmış veri"),
-                ("M3", "Analysis & write-up" if is_en else "Analiz ve raporlama", "Findings + limitations summary" if is_en else "Bulgu ve sınırlılık özeti"),
+                ("M1", "Literature & hypothesis", "Sourced review table"),
+                ("M2", "Protocol & data collection", "Clean verified dataset"),
+                ("M3", "Analysis & write-up", "Findings + limitations summary"),
             ],
         }
 
     if chosen_kind == "story_brief":
         return {
             "kind": chosen_kind,
-            "scope_in": "Core angle, primary sources, fact-check matrix, neutral draft." if is_en else "Ana açı, birincil kaynaklar, doğrulama matrisi ve tarafsız taslak.",
-            "scope_out": "Speculation or single-source unconfirmed allegations." if is_en else "Spekülasyon veya tek kaynaklı doğrulanmamış iddialar.",
-            "acceptance_criteria": "Every factual claim backed by at least one checked source." if is_en else "Her somut iddia en az bir kontrol edilmiş kaynakla destekli.",
+            "scope_in": "Core angle, primary sources, fact-check matrix, neutral draft.",
+            "scope_out": "Speculation or single-source unconfirmed allegations.",
+            "acceptance_criteria": "Every factual claim backed by at least one checked source.",
             "custom_sections": {
-                ("Key Quotes" if is_en else "Öne Çıkan Alıntılar"): "",
-                ("Fact-Check Status" if is_en else "Teyit Durumu"): "",
+                ("Key Quotes"): "",
+                ("Fact-Check Status"): "",
             },
             "milestones": [
-                ("M1", "Source outreach & notes" if is_en else "Kaynak görüşmeleri ve notlar", "Structured interview summary" if is_en else "Düzenli röportaj notları"),
-                ("M2", "Fact-check matrix" if is_en else "Doğrulama (fact-check) matrisi", "Confirmed vs. open claims" if is_en else "Teyitli ve açık iddialar listesi"),
-                ("M3", "Final draft & headline" if is_en else "Son taslak ve başlık", "Publish-ready neutral copy" if is_en else "Yayına hazır tarafsız metin"),
+                ("M1", "Source outreach & notes", "Structured interview summary"),
+                ("M2", "Fact-check matrix", "Confirmed vs. open claims"),
+                ("M3", "Final draft & headline", "Publish-ready neutral copy"),
             ],
         }
 
     if chosen_kind == "roadmap":
         return {
             "kind": chosen_kind,
-            "scope_in": "Topics, weak spots, practice sessions, checkpoints." if is_en else "Konu başlıkları, eksik noktalar, pratik ve kontrol noktaları.",
-            "scope_out": "Passive rereading without self-testing." if is_en else "Kendini sınamadan pasif tekrar.",
-            "acceptance_criteria": "Pass active-recall review on every core topic." if is_en else "Her ana konuda aktif tekrar sorularını başarıyla geçmek.",
+            "scope_in": "Topics, weak spots, practice sessions, checkpoints.",
+            "scope_out": "Passive rereading without self-testing.",
+            "acceptance_criteria": "Pass active-recall review on every core topic.",
             "custom_sections": {
-                ("Resources" if is_en else "Kaynaklar"): "",
+                ("Resources"): "",
             },
             "milestones": [
-                ("M1", "Core concepts" if is_en else "Temel kavramlar", "Plain-language summary notes" if is_en else "Sade özet notlar"),
-                ("M2", "Practice & active recall" if is_en else "Pratik ve aktif tekrar", "Completed quiz / exercise set" if is_en else "Tamamlanmış soru / alıştırma seti"),
-                ("M3", "Final review" if is_en else "Son tekrar", "Weak spots resolved" if is_en else "Eksik noktaların kapatılması"),
+                ("M1", "Core concepts", "Plain-language summary notes"),
+                ("M2", "Practice & active recall", "Completed quiz / exercise set"),
+                ("M3", "Final review", "Weak spots resolved"),
             ],
         }
 
     if chosen_kind == "goal_plan":
         return {
             "kind": chosen_kind,
-            "scope_in": f"Simple, practical steps to finish: {title}" if is_en else f"Tamamlamak için sade ve pratik adımlar: {title}",
-            "scope_out": "Unnecessary complexity or perfectionism in step 1." if is_en else "İlk adımda gereksiz karmaşıklık ve mükemmeliyetçilik.",
-            "acceptance_criteria": "Clear outcome ready to use or share." if is_en else "Kullanıma veya paylaşıma hazır net bir sonuç.",
+            "scope_in": f"Simple, practical steps to finish: {title}",
+            "scope_out": "Unnecessary complexity or perfectionism in step 1.",
+            "acceptance_criteria": "Clear outcome ready to use or share.",
             "custom_sections": {
-                ("Success Sign" if is_en else "Başarı Göstergesi"): "",
+                ("Success Sign"): "",
             },
             "milestones": [
-                ("M1", "Clarify the goal" if is_en else "Hedefi netleştir", "1-paragraph simple plan" if is_en else "1 paragraflık sade plan"),
-                ("M2", "First working draft" if is_en else "İlk çalışan taslak", "Usable v1 output" if is_en else "Kullanılabilir ilk çıktı"),
-                ("M3", "Check & finish" if is_en else "Kontrol et ve bitir", "Verified final result" if is_en else "Doğrulanmış son çıktı"),
+                ("M1", "Clarify the goal", "1-paragraph simple plan"),
+                ("M2", "First working draft", "Usable v1 output"),
+                ("M3", "Check & finish", "Verified final result"),
             ],
         }
 
     # Default PRD (software / pro / custom)
     return {
         "kind": chosen_kind,
-        "scope_in": f"Core v1 scope for {title} ({domain}, {level})." if is_en else f"{title} için sade v1 kapsamı ({domain}, {level}).",
-        "scope_out": "Non-essential extras deferred to v2." if is_en else "v2'ye bırakılan ikincil özellikler.",
-        "acceptance_criteria": "All critical flows work and pass automated checks." if is_en else "Kritik akışların tamamı çalışır ve testlerden geçer.",
+        "scope_in": f"Core v1 scope for {title} ({domain}, {level}).",
+        "scope_out": "Non-essential extras deferred to v2.",
+        "acceptance_criteria": "All critical flows work and pass automated checks.",
         "custom_sections": {
-            ("Risks & Constraints" if is_en else "Riskler ve Kısıtlar"): "",
+            ("Risks & Constraints"): "",
         },
         "milestones": [
-            ("M1", "Spec & skeleton" if is_en else "Kapsam ve iskelet", "Approved 1-page plan + minimal structure" if is_en else "1 sayfalık plan + sade iskelet"),
-            ("M2", "Core implementation" if is_en else "Çekirdek geliştirme", "Working end-to-end happy path" if is_en else "Çalışan uçtan uca ana akış"),
-            ("M3", "Verification & ship" if is_en else "Doğrulama ve teslim", "Tests green + static scan clean" if is_en else "Testler yeşil + statik tarama temiz"),
+            ("M1", "Spec & skeleton", "Approved 1-page plan + minimal structure"),
+            ("M2", "Core implementation", "Working end-to-end happy path"),
+            ("M3", "Verification & ship", "Tests green + static scan clean"),
         ],
     }
 
@@ -245,7 +243,7 @@ def create_plan(
                 title_clean,
                 str(prof.get("domain", "general")),
                 str(prof.get("skill_level", "beginner")),
-                str(prof.get("language", "tr")),
+                str(prof.get("language", "en")),
                 summary.strip(),
                 scope_in.strip() or (bp["scope_in"] if with_defaults else ""),
                 scope_out.strip() or (bp["scope_out"] if with_defaults else ""),

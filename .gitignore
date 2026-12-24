@@ -21,7 +21,7 @@ reports/
 *.p12
 *.pfx
 *.csv
-!templates/aylik-butce.csv
+!templates/monthly-budget.csv
 *.xlsx
 cookies.json
 courses.json

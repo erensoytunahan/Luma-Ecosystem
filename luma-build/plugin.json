@@ -1,7 +1,7 @@
 {
   "name": "luma-build",
   "displayName": "Luma Build",
-  "version": "3.6.1",
+  "version": "3.7.0",
   "description": "Project planning, coding, testing, and deterministic Luma Gate (stack detection, 100% static secret/security/slop scanner, and content-tree-bound verification receipts).",
   "author": "avci (avcomr)",
   "lineage": {
@@ -10,8 +10,8 @@
     "dedication": "Made with avci (avcomr) alongside Orbit — a gift for all beloved users."
   },
   "suggestedPrompts": [
-    "Bu proje fikrimi 1 sayfalık sade bir plan ve milestone listesine dönüştür",
-    "Bu özelliği temiz ve okunabilir şekilde kodla, temel testini yazıp çalıştır",
-    "Bu projedeki hataları tara, bulduğun bugları önceliklendir ve düzeltme öner"
+    "Draft a one-page project plan.",
+    "Review my changes for regressions.",
+    "Help reproduce and fix this bug."
   ]
 }

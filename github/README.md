@@ -1,9 +1,9 @@
-# Codex için ek beceriler
+# Optional Codex skills
 
-[OpenAI Skills](https://github.com/openai/skills/tree/49f948faa9258a0c61caceaf225e179651397431/skills/.curated) deposunun 49f948faa9258a0c61caceaf225e179651397431 sürümünden alındı. Lisanslar her dizinde LICENSE.txt dosyasında. Bu üç klasör yalnızca metin içeriyor. Otomatik güncelleme, hesap bağlantısı veya ağ servisi yok.
+These text-only skills are from [OpenAI Skills](https://github.com/openai/skills/tree/49f948faa9258a0c61caceaf225e179651397431/skills/.curated). Each directory includes its license. They do not install services, connect accounts or update automatically.
 
-- `define-goal` belirsiz bir fikri ölçülebilir hedefe dönüştürür.
-- `cli-creator` tekrar eden işleri farklı proje klasörlerinden çağrılabilecek komutlara dönüştürmeyi tarif eder.
-- `security-best-practices` istek üzerine Python, Go ve JavaScript/TypeScript uygulamalarında güvenli geliştirme incelemesine rehberlik eder.
+- `define-goal` turns an idea into a measurable goal.
+- `cli-creator` helps package repetitive work as a reusable command.
+- `security-best-practices` guides requested secure development reviews for Python, Go and JavaScript or TypeScript.
 
-macOS ve Linux ana kurulum betiği yalnızca bu üç adı Codex'e bağlar. Yeni sürüm için önce farklı bir dizine indir, değişiklikleri ve lisansları incele, bu kaydı güncelle. Luma'nın kendisi bu beceriler olmadan da çalışır.
+Luma works independently of these optional Codex skills. Review future updates and licenses in a separate folder before changing the recorded revision.

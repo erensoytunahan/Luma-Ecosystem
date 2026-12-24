@@ -1,7 +1,7 @@
 {
   "name": "luma-life",
   "displayName": "Luma Life",
-  "version": "3.6.1",
+  "version": "3.7.0",
   "description": "Local-first Personal AI OS: zero-dep STDIO MCP server, Turkish-safe SQLite FTS5 memory, adaptive user profile, safe R&D inbox, live 127.0.0.1 web app, and tasks/notes/budget.",
   "author": "avci (avcomr)",
   "lineage": {
@@ -10,8 +10,8 @@
     "dedication": "Made with avci (avcomr) alongside Orbit — a gift for all beloved users."
   },
   "suggestedPrompts": [
-    "Günlük özetimi çıkar: açık görevlerimi, önemli notlarımı ve bu ayki harcamamı göster",
-    "Bu haftaki işlerimi ve kişisel planlarımı sade bir listeye dönüştür",
-    "Bu teknik veya yazılım konusunu jargonsuz, sade şekilde anlat ve benim için en mantıklı seçeneği öner"
+    "Show open tasks, important notes and spending this month.",
+    "Turn my plans into a weekly checklist.",
+    "Explain this technical choice in plain English."
   ]
 }

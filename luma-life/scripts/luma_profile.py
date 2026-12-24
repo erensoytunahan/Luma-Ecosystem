@@ -17,7 +17,7 @@ EDITABLE_FIELDS = ("name", "language", "skill_level", "domain", "tone", "currenc
 
 DEFAULT_PROFILE: dict[str, Any] = {
     "name": "",
-    "language": "tr",
+    "language": "en",
     "skill_level": "beginner",
     "domain": "general",
     "tone": "plain",
@@ -46,13 +46,7 @@ def now_iso() -> str:
 
 
 def detect_system_language() -> str:
-    for env_key in ("LC_ALL", "LC_MESSAGES", "LANG"):
-        raw = os.environ.get(env_key, "").strip().lower()
-        if raw.startswith("tr"):
-            return "tr"
-        if raw.startswith("en"):
-            return "en"
-    return "tr"
+    return "en"
 
 
 def detect_ai_tools(home: Path | None = None) -> list[str]:
@@ -218,106 +212,55 @@ def reset_profile() -> None:
 
 
 def starter_prompts(profile: dict[str, Any]) -> list[str]:
-    lang = str(profile.get("language", "tr")).lower()
     domain = str(profile.get("domain", "general")).lower()
     level = str(profile.get("skill_level", "beginner")).lower()
 
-    if lang == "en":
-        if "bio" in domain or "research" in domain:
-            return [
-                "Summarize this paper with key methods, findings, and limitations.",
-                "Create a clean lab checklist and note what needs verification.",
-                "Turn my rough notes into a clear structured summary.",
-            ]
-        if "game" in domain:
-            return [
-                "Turn this game idea into a 1-page design outline and first milestone.",
-                "Organize my asset folder without deleting anything first.",
-                "Help me prioritize these bugs into quick wins and deep fixes.",
-            ]
-        if "journal" in domain or "media" in domain:
-            return [
-                "Fact-check these claims and list which sources still need confirmation.",
-                "Clean up my interview notes into key quotes and open questions.",
-                "Draft a short neutral summary for readers in plain language.",
-            ]
-        if level == "beginner":
-            return [
-                "Look at my Downloads folder and show a safe cleanup plan before moving anything.",
-                "Explain this topic in plain language with a simple everyday example.",
-                "Help me plan my week in 3 simple priorities.",
-            ]
+    if "bio" in domain or "research" in domain:
         return [
-            "Compare these 3 options in a sourced table with clear tradeoffs.",
-            "Plan this idea as a 1-page scope with testable milestones.",
-            "Review my recent notes and suggest one workflow improvement.",
+            "Summarize this paper with key methods, findings, and limitations.",
+            "Create a clean lab checklist and note what needs verification.",
+            "Turn my rough notes into a clear structured summary.",
         ]
-
-    # Turkish defaults
-    if "biyo" in domain or "bio" in domain or "arastir" in domain:
+    if "game" in domain:
         return [
-            "Bu makaleyi yöntem, bulgu ve sınırlılık başlıklarıyla özetle.",
-            "Bu deney için sade bir kontrol listesi ve doğrulama notları çıkar.",
-            "Dağınık notlarımı düzenli ve kaynaklı bir özete çevir.",
+            "Turn this game idea into a 1-page design outline and first milestone.",
+            "Organize my asset folder without deleting anything first.",
+            "Help me prioritize these bugs into quick wins and deep fixes.",
         ]
-    if "oyun" in domain or "game" in domain:
+    if "journal" in domain or "media" in domain:
         return [
-            "Bu oyun fikrini 1 sayfalık taslak ve ilk milestone planına dönüştür.",
-            "Asset klasörümü hiçbir şeyi silmeden düzenleme planıyla incele.",
-            "Bu hata listesini hızlı düzeltmeler ve kritik işler olarak sırala.",
-        ]
-    if "gazet" in domain or "journal" in domain or "medya" in domain:
-        return [
-            "Bu iddiaları kaynaklarıyla kontrol et ve teyit gerekenleri ayır.",
-            "Röportaj notlarımdan ana alıntıları ve eksik soruları çıkar.",
-            "Bu olayı sade ve tarafsız bir kısa haber taslağına çevir.",
+            "Fact-check these claims and list which sources still need confirmation.",
+            "Clean up my interview notes into key quotes and open questions.",
+            "Draft a short neutral summary for readers in plain language.",
         ]
     if level == "beginner":
         return [
-            "İndirilenler klasörümü incele, hiçbir şeyi silmeden düzenleme planı göster.",
-            "Bu konuyu teknik terim kullanmadan günlük bir örnekle anlat.",
-            "Bu haftamı en önemli 3 önceliğe göre sade bir listeye dök.",
+            "Look at my Downloads folder and show a safe cleanup plan before moving anything.",
+            "Explain this topic in plain language with a simple everyday example.",
+            "Help me plan my week in 3 simple priorities.",
         ]
     return [
-        "Bu 3 seçeneği güncel bilgiler ve kaynaklarla tablo halinde karşılaştır.",
-        "Bu fikri 1 sayfalık plan ve test edilebilir adımlara dönüştür.",
-        "Son notlarıma bakıp bana uygun bir iş akışı iyileştirmesi öner.",
+        "Compare these 3 options in a sourced table with clear tradeoffs.",
+        "Plan this idea as a 1-page scope with testable milestones.",
+        "Review my recent notes and suggest one workflow improvement.",
     ]
 
 
-def format_profile_summary(profile: dict[str, Any], lang: str | None = None) -> str:
-    use_lang = (lang or str(profile.get("language", "tr"))).lower()
-    tools = ", ".join(profile.get("ai_tools") or []) or ("none detected" if use_lang == "en" else "algılanmadı")
-    prefs = profile.get("learned_preferences") or []
-    if use_lang == "en":
-        lines = [
-            "# Luma Profile",
-            f"- Name        : {profile.get('name') or '(not set)'}",
-            f"- Language    : {profile.get('language', 'en')}",
-            f"- Skill level : {profile.get('skill_level', 'beginner')}",
-            f"- Domain      : {profile.get('domain', 'general')}",
-            f"- Tone        : {profile.get('tone', 'plain')}",
-            f"- Budget mode : {profile.get('budget_mode', 'balanced')}",
-            f"- Currency    : {profile.get('currency', 'USD')}",
-            f"- AI tools    : {tools}",
-            f"- Learned     : {len(prefs)} preference(s)",
-        ]
-        for p in prefs[-5:]:
-            if isinstance(p, dict) and p.get("text"):
-                lines.append(f"  * {p['text']}")
-        return "\n".join(lines) + "\n"
 
+def format_profile_summary(profile: dict[str, Any], lang: str | None = None) -> str:
+    tools = ", ".join(profile.get("ai_tools") or []) or ("none detected")
+    prefs = profile.get("learned_preferences") or []
     lines = [
-        "# Luma Profili",
-        f"- İsim          : {profile.get('name') or '(belirlenmedi)'}",
-        f"- Dil           : {profile.get('language', 'tr')}",
-        f"- Seviye        : {profile.get('skill_level', 'beginner')}",
-        f"- Alan          : {profile.get('domain', 'general')}",
-        f"- Anlatım tarzı : {profile.get('tone', 'plain')}",
-        f"- Kota modu     : {profile.get('budget_mode', 'balanced')}",
-        f"- Para birimi   : {profile.get('currency', 'TRY')}",
-        f"- AI araçları   : {tools}",
-        f"- Öğrenilenler  : {len(prefs)} tercih",
+        "# Luma Profile",
+        f"- Name        : {profile.get('name') or '(not set)'}",
+        f"- Language    : {profile.get('language', 'en')}",
+        f"- Skill level : {profile.get('skill_level', 'beginner')}",
+        f"- Domain      : {profile.get('domain', 'general')}",
+        f"- Tone        : {profile.get('tone', 'plain')}",
+        f"- Budget mode : {profile.get('budget_mode', 'balanced')}",
+        f"- Currency    : {profile.get('currency', 'USD')}",
+        f"- AI tools    : {tools}",
+        f"- Learned     : {len(prefs)} preference(s)",
     ]
     for p in prefs[-5:]:
         if isinstance(p, dict) and p.get("text"):

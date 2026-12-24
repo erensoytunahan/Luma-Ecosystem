@@ -141,7 +141,7 @@ class LumaV36ScheduleTests(unittest.TestCase):
         spec.loader.exec_module(mod)
         init_res = mod.dispatch("initialize", {})
         expected_version = init_res["serverInfo"]["version"]
-        self.assertTrue(expected_version.startswith("3.6."))
+        self.assertTrue(expected_version.startswith("3.7."))
         tools_res = mod.dispatch("tools/list", {})
         self.assertEqual(tools_res["tools"][0]["name"], "ask_qwen")
 

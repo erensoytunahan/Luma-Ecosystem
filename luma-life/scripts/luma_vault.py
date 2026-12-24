@@ -529,7 +529,7 @@ def pulse_open(
     """Morning / session-start launchpad with compact quota-saving eco_prompt."""
     proj = project.strip()
     today = dt.date.today().isoformat()
-    lang = str((profile or {}).get("language", "tr")).strip().lower()
+    lang = str((profile or {}).get("language", "en")).strip().lower()
     is_en = lang == "en"
 
     conn = luma_memory.get_conn()
@@ -596,48 +596,26 @@ def pulse_open(
                 break
 
     lines: list[str] = []
-    if is_en:
-        lines.append(f"[Luma Resume — {proj or 'workspace'} | {today}]")
-        if ho:
-            lines.append(f"Last handoff: {ho['title']}")
-            if ho.get("next_steps"):
-                lines.append(f"Next: {ho['next_steps']}")
-            if ho.get("blockers"):
-                lines.append(f"Blockers: {ho['blockers']}")
-        if top_tasks:
-            lines.append("Top tasks:")
-            for t in top_tasks:
-                due = f" (due {t['due_date']})" if t.get("due_date") else ""
-                lines.append(f"- [{t['priority']}] {t['title']}{due}")
-        if next_ms:
-            lines.append("Next milestones:")
-            for m in next_ms:
-                lines.append(f"- {m['code']} {m['title']} ({m['status']}) — {m['plan_title']}")
-        if anti_loops:
-            lines.append("Avoid repeating:")
-            for a in anti_loops:
-                lines.append(f"- {a['title']}: {str(a['content'])[:120]}")
-    else:
-        lines.append(f"[Luma Devam Özeti — {proj or 'workspace'} | {today}]")
-        if ho:
-            lines.append(f"Son devir notu: {ho['title']}")
-            if ho.get("next_steps"):
-                lines.append(f"Sıradaki: {ho['next_steps']}")
-            if ho.get("blockers"):
-                lines.append(f"Engeller: {ho['blockers']}")
-        if top_tasks:
-            lines.append("Öncelikli görevler:")
-            for t in top_tasks:
-                due = f" (son {t['due_date']})" if t.get("due_date") else ""
-                lines.append(f"- [{t['priority']}] {t['title']}{due}")
-        if next_ms:
-            lines.append("Sıradaki milestone:")
-            for m in next_ms:
-                lines.append(f"- {m['code']} {m['title']} ({m['status']}) — {m['plan_title']}")
-        if anti_loops:
-            lines.append("Tekrarlama uyarıları:")
-            for a in anti_loops:
-                lines.append(f"- {a['title']}: {str(a['content'])[:120]}")
+    lines.append(f"[Luma Resume — {proj or 'workspace'} | {today}]")
+    if ho:
+        lines.append(f"Last handoff: {ho['title']}")
+        if ho.get("next_steps"):
+            lines.append(f"Next: {ho['next_steps']}")
+        if ho.get("blockers"):
+            lines.append(f"Blockers: {ho['blockers']}")
+    if top_tasks:
+        lines.append("Top tasks:")
+        for t in top_tasks:
+            due = f" (due {t['due_date']})" if t.get("due_date") else ""
+            lines.append(f"- [{t['priority']}] {t['title']}{due}")
+    if next_ms:
+        lines.append("Next milestones:")
+        for m in next_ms:
+            lines.append(f"- {m['code']} {m['title']} ({m['status']}) — {m['plan_title']}")
+    if anti_loops:
+        lines.append("Avoid repeating:")
+        for a in anti_loops:
+            lines.append(f"- {a['title']}: {str(a['content'])[:120]}")
 
     eco_prompt = "\n".join(lines).strip()
     return {

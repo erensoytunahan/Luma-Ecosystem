@@ -85,7 +85,7 @@ _CITATION_RE = re.compile(
     re.IGNORECASE,
 )
 _EMAIL_REDACT_RE = re.compile(r"[^\s@<>\"'(),;:/\\]{1,64}@[^\s@<>\"'(),;:/\\]{1,253}\.[^\s@<>\"'(),;:/\\.]{2,24}")
-_HOME_REDACT_RE = re.compile(r"(?:/Users/[^/\s\"']+|/home/[^/\s\"']+)")
+_HOME_REDACT_RE = re.compile(r"/(?:Users|home)/[^/\s\"']+")
 _CRED_REDACT_RE = re.compile(r"\b(?:sk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{12,}|AKIA[0-9A-Z]{12,})\b")
 _YEAR_RE = re.compile(r"\b(?:19|20)\d{2}\b")
 _NUM_RE = re.compile(r"\b\d+(?:[.,]\d+)?\b")
@@ -264,8 +264,6 @@ def analyze_text(
             if phrase in low:
                 msg = (
                     f"Boilerplate cliché phrase detected: '{phrase}'. Replace with a direct, specific statement."
-                    if detected_lang == "en"
-                    else f"Klişe ifade algılandı: '{phrase}'. Doğrudan ve somut bir cümleyle değiştir."
                 )
                 _add_finding(
                     findings,
@@ -293,8 +291,6 @@ def analyze_text(
                         snippet=f"{run_len} consecutive '**Label:**' bullets",
                         message=(
                             "3+ consecutive bold-label bullets feel templated. Mix prose paragraphs or vary structure."
-                            if detected_lang == "en"
-                            else "3+ ardışık '**Başlık:**' maddesi şablon görünümü veriyor. Düz paragraf veya farklı yapı kullan."
                         ),
                     )
                 run_start = line_no
@@ -312,8 +308,6 @@ def analyze_text(
                     snippet=f"{run_len} consecutive '**Label:**' bullets",
                     message=(
                         "3+ consecutive bold-label bullets feel templated. Mix prose paragraphs or vary structure."
-                        if detected_lang == "en"
-                        else "3+ ardışık '**Başlık:**' maddesi şablon görünümü veriyor. Düz paragraf veya farklı yapı kullan."
                     ),
                 )
             run_len = 0
@@ -327,8 +321,6 @@ def analyze_text(
             snippet=f"{run_len} consecutive '**Label:**' bullets",
             message=(
                 "3+ consecutive bold-label bullets feel templated. Mix prose paragraphs or vary structure."
-                if detected_lang == "en"
-                else "3+ ardışık '**Başlık:**' maddesi şablon görünümü veriyor. Düz paragraf veya farklı yapı kullan."
             ),
         )
 
@@ -352,8 +344,6 @@ def analyze_text(
             if (has_stat or has_claim) and not (_CITATION_RE.search(line) or para_has_citation):
                 msg = (
                     "[SOURCE NEEDED] Quantitative or authority claim without a citation in the sentence or paragraph."
-                    if detected_lang == "en"
-                    else "[KAYNAK GEREKLİ] Sayısal veya genel iddia için cümlede ya da paragrafta atıf/kaynak yok."
                 )
                 _add_finding(
                     findings,
@@ -383,8 +373,6 @@ def analyze_text(
                             snippet=_snippet(para_text),
                             message=(
                                 f"Uniform sentence rhythm ({len(sents)} sentences, avg {mean_len:.1f} words, stdev {stdev:.2f}). Vary short and long sentences."
-                                if detected_lang == "en"
-                                else f"Tekdüze cümle ritmi ({len(sents)} cümle, ort. {mean_len:.1f} kelime, sapma {stdev:.2f}). Kısa ve uzun cümleleri karıştır."
                             ),
                         )
 
@@ -401,8 +389,6 @@ def analyze_text(
             snippet=f"{em_dash_count} em-dashes in {char_len} chars",
             message=(
                 f"High em-dash density ({em_dash_count} '—' characters). Replace some with periods or parentheses."
-                if detected_lang == "en"
-                else f"Aşırı uzun tire kullanımı ({em_dash_count} adet '—'). Bir kısmını nokta veya virgülle sadeleştir."
             ),
         )
 
@@ -434,11 +420,6 @@ def analyze_text(
         [
             "Read-only check: edit the flagged lines in your own words; do not run auto-rewriters.",
             "Replace [SOURCE NEEDED] items with real references or soften/remove unverified claims.",
-        ]
-        if detected_lang == "en"
-        else [
-            "Salt-okunur kontrol: işaretlenen satırları kendi cümlelerinle düzelt; otomatik yeniden yazıcı kullanma.",
-            "[KAYNAK GEREKLİ] uyarılarını gerçek kaynakla destekle ya da doğrulanamayan iddiayı çıkar.",
         ]
     )
 

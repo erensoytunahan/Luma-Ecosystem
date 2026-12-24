@@ -41,7 +41,7 @@ def backup(preview=False):
     ]:
         item = root / name
         if item.is_symlink():
-            raise ValueError("Beklenmeyen bağlantı " + name)
+            raise ValueError("Unexpected link " + name)
         if not item.exists():
             continue
         for p in item.rglob("*") if item.is_dir() else [item]:
@@ -50,9 +50,9 @@ def backup(preview=False):
             if not p.is_symlink() and (p.is_file() or p.is_dir()):
                 paths.append(p)
     if not paths or not (root / "luma.db").is_file():
-        raise ValueError("Veri eksik")
+        raise ValueError("Missing data")
     if preview:
-        print(len(paths), "öğe ve SQLite")
+        print(len(paths), "items and SQLite")
         return
     store.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=store) as t:
@@ -67,10 +67,10 @@ def backup(preview=False):
                 z.write(p, p.relative_to(root))
         with zipfile.ZipFile(tmp / "new") as z:
             if z.testzip():
-                raise ValueError("Arşiv")
+                raise ValueError("Archive error")
         final = store / (today + ".zip")
         if final.exists():
-            raise ValueError("Bugünün yedeği mevcut")
+            raise ValueError("Today’s backup already exists")
         os.replace(tmp / "new", final)
     for old in sorted(store.glob("????-??-??.zip"))[:-14]:
         if re.fullmatch(r"\d{4}-\d{2}-\d{2}.zip", old.name):
@@ -103,17 +103,17 @@ def check(refresh=False, tick=False):
     q = quota() if refresh else prev.get("quota", {})
     alerts = []
     if not service("local.luma.core"):
-        alerts.append("Core zamanlayıcısı devre dışı.")
+        alerts.append("Core scheduler is disabled.")
     for p in [root / "luma.db", root / "bin/luma-life"]:
         if not p.is_file():
-            alerts.append("Eksik dosya · " + p.name)
+            alerts.append("Missing file · " + p.name)
     if not (store / (today + ".zip")).is_file():
-        alerts.append("Günlük yedek yok.")
-    alerts = ["Öncelikli · " + a for a in alerts]
+        alerts.append("Daily backup missing.")
+    alerts = ["Priority · " + a for a in alerts]
     if q.get("pct") is None:
-        alerts.append("Gemini kotası bilinmiyor.")
+        alerts.append("Gemini quota unknown.")
     elif not q["pct"]:
-        alerts.append("Gemini kotası dolu. Codex ile devam et.")
+        alerts.append("Gemini quota reached. Continue in Codex.")
     data = dict(
         time=dt.datetime.now().isoformat(timespec="minutes"),
         quota=q,
@@ -131,7 +131,7 @@ def check(refresh=False, tick=False):
         else:
             data["notified"] = alerts
     save(root / "core.json", data)
-    print(data["time"], data["model"], "Yedek", data["backup"], *alerts, sep="\n")
+    print(data["time"], data["model"], "Backup", data["backup"], *alerts, sep="\n")
 
 
 def main():
@@ -141,6 +141,8 @@ def main():
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--refresh", action="store_true")
     a = p.parse_args()
+    if sys.platform != "darwin" and a.cmd in ("health", "tick"):
+        p.error("Scheduled Core health checks require macOS.")
     if a.cmd == "local":
         return subprocess.call([sys.executable, "-I", Path(__file__).resolve().with_name("luma-fikir"),
                                 "--local", *a.args])
@@ -148,21 +150,21 @@ def main():
         return backup(a.dry_run)
     if a.cmd == "restore":
         if len(a.args) != 2 or not re.fullmatch(r"\d{4}-\d\d-\d\d", a.args[0]):
-            p.error("restore YYYY-MM-DD YENİ_KLASÖR")
+            p.error("restore YYYY-MM-DD NEW_FOLDER")
         dest = Path(a.args[1])
         dest_resolved = dest.resolve()
         with zipfile.ZipFile(store / (a.args[0] + ".zip")) as z:
             if z.testzip():
-                raise ValueError("Yedek bozuk")
+                raise ValueError("Corrupt backup")
             for info in z.infolist():
                 norm = info.filename.replace("\\", "/")
                 is_symlink = ((info.external_attr >> 16) & 0o170000) == 0o120000
                 if is_symlink or norm.startswith("/") or ".." in Path(norm).parts:
-                    raise ValueError("Güvenli olmayan arşiv girdisi: " + info.filename)
+                    raise ValueError("Unsafe archive entry: " + info.filename)
                 target = (dest_resolved / norm).resolve()
                 if target != dest_resolved and dest_resolved not in target.parents:
-                    raise ValueError("Güvenli olmayan arşiv girdisi: " + info.filename)
-            print(len(z.namelist()), "öğe", dest)
+                    raise ValueError("Unsafe archive entry: " + info.filename)
+            print(len(z.namelist()), "items", dest)
             if not a.dry_run:
                 dest.mkdir(mode=0o700)
                 z.extractall(dest)
@@ -174,7 +176,7 @@ def main():
             try:
                 backup()
             except Exception as e:
-                print("Yedekleme başarısız", type(e).__name__)
+                print("Backup failed", type(e).__name__)
         cached = read(root / "core.json").get("quota", {})
         try:
             age = dt.datetime.now() - dt.datetime.fromisoformat(cached["time"])
@@ -183,7 +185,7 @@ def main():
         check(refresh=age >= dt.timedelta(hours=6), tick=True)
         return subprocess.call([root / "bin/core-board", "dashboard", "--no-open"])
     if a.cmd == "memory" and len(a.args) > 1:
-        p.error("memory [tek karar metni]")
+        p.error("memory [one decision]")
     if a.cmd == "memory":
         return subprocess.call([root / "bin/luma-suite", "memory"] + (["--save", a.args[0]] if a.args else []))
     if a.cmd in ("models", "ask"):
@@ -192,12 +194,12 @@ def main():
             print(model(q), q)
             return
         if len(a.args) != 1:
-            p.error("ask 'anonim soru'")
+            p.error("ask 'anonymous question'")
         if model(q) == "Codex":
-            print("Gemini erişimi doğrulanamadı. Codex ile devam et.")
+            print("Could not verify Gemini access. Continue in Codex.")
             return 3
         with tempfile.TemporaryDirectory() as d:
-            return subprocess.call([agy, "--model", model(q), "--disable-slash-commands", "--print-timeout", "90s", "-p", "Araç kullanmadan Türkçe yanıtla. " + a.args[0]], cwd=d)
+            return subprocess.call([agy, "--model", model(q), "--disable-slash-commands", "--print-timeout", "90s", "-p", "Answer in English without using tools. " + a.args[0]], cwd=d)
 
 
 if __name__ == "__main__":

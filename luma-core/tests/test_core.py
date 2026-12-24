@@ -1,4 +1,4 @@
-import os, sqlite3, tempfile, unittest, subprocess, zipfile, runpy
+import sys, os, sqlite3, tempfile, unittest, subprocess, zipfile, runpy
 from pathlib import Path
 
 core = Path(__file__).resolve().parents[1] / "luma-core"
@@ -19,11 +19,16 @@ class TestCore(unittest.TestCase):
             (root / "extensions").mkdir()
             (root / "extensions/test.md").write_text("örnek")
             (root / "extensions/cookies.json").write_text("exclude")
-            (root / "extensions/link").symlink_to(root / "extensions/cookies.json")
+            try:
+                (root / "extensions/link").symlink_to(root / "extensions/cookies.json")
+            except OSError as exc:
+                if getattr(exc, "winerror", None) == 1314:
+                    self.skipTest("Windows symlink privilege unavailable")
+                raise
 
             def call(*args):
                 return subprocess.run(
-                    [core, *args],
+                    [sys.executable, core, *args],
                     env=dict(os.environ, LUMA_LIFE_HOME=t),
                     capture_output=True,
                 ).returncode
@@ -49,7 +54,7 @@ class TestCore(unittest.TestCase):
                 z.writestr("../escape.txt", "boom")
             dest = root / "out"
             rc = subprocess.run(
-                [core, "restore", "2026-12-22", dest],
+                [sys.executable, core, "restore", "2026-12-22", dest],
                 env=dict(os.environ, LUMA_LIFE_HOME=t),
                 capture_output=True,
             ).returncode

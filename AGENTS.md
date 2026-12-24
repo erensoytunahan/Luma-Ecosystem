@@ -4,9 +4,9 @@ This repository is **Luma Ecosystem**, a local-first, zero-dependency personal A
 
 You can use Luma in two ways:
 1. **Folder-only mode (no global install needed):** Simply open this folder in your AI tool and use the scripts/skills directly below.
-2. **Global install (available in all projects):** Double-click `Luma-Kur.command` (macOS) or `Luma-Kur.bat` (Windows), or run `bash install.sh` / `powershell -ExecutionPolicy Bypass -File .\install.ps1`.
+2. **Global install (available in all projects):** Double-click `Luma-Install.command` (macOS) or `Luma-Install.bat` (Windows), or run `bash install.sh` / `powershell -ExecutionPolicy Bypass -File .\install.ps1`.
 
-For the standalone visual app with zero terminal commands, double-click `Luma-Baslat.command` (macOS) or `Luma-Baslat.bat` (Windows).
+For the standalone visual app with zero terminal commands, double-click `Luma-Start.command` (macOS) or `Luma-Start.bat` (Windows).
 
 ## Modules & Entry Points
 - **`luma-life/`** — Tasks, notes, budget, FTS5 memory, session handoffs, Obsidian-compatible vault, adaptive plans, weekly R&D, editorial checker, Voice DNA.
@@ -19,7 +19,7 @@ For the standalone visual app with zero terminal commands, double-click `Luma-Ba
 
 ## Core Safety & Privacy Rules
 1. **Local Privacy First:** Keep all personal notes, tasks, memories, and expenses strictly in `~/.luma-life/` (or `LUMA_LIFE_HOME`). Never read or expose `expenses` inside R&D briefs.
-2. **Adapt to User Profile:** If `~/.luma-life/profile.json` exists, match language (`tr`/`en`), skill level (`beginner`/`learner`/`pro`), domain, tone, and `eco` quota mode.
-3. **Read-Only Editorial & Voice DNA:** For reports, papers, or long-form writing, use `luma-life/skills/luma-editorial/SKILL.md` (`editorial check` / `voice card`). Never ghostwrite or act as an AI-detector bypasser/humanizer; flag unsourced claims as `[KAYNAK GEREKLİ]` / `[SOURCE NEEDED]`.
+2. **Adapt to User Profile:** If `~/.luma-life/profile.json` exists, match the preferred assistant response language (`en`/`tr`), skill level (`beginner`/`learner`/`pro`), domain, tone, and `eco` quota mode.
+3. **Read-Only Editorial & Voice DNA:** For reports, papers, or long-form writing, use `luma-life/skills/luma-editorial/SKILL.md` (`editorial check` / `voice card`). Never ghostwrite or act as an AI-detector bypasser/humanizer; flag unsourced claims as `[SOURCE NEEDED]`.
 4. **Safe Evolution:** Stage custom skills/templates/rules via `luma-life evolve propose` (gated, `pending` only). Never modify the shared Git core for user-specific tweaks.
 5. **Confirm Before Destructive Actions:** Ask before bulk deletes, moving user files, or applying `evolve` proposals.

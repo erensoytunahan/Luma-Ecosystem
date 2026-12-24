@@ -8,7 +8,7 @@ description: Turn a project or feature idea into a clean 1-page PRD and mileston
 Use this skill when starting a new project or planning a multi-step feature so the work stays organized from day one.
 
 ## 1-Page Project Plan Template
-Create `docs/PLAN.md` (or use `templates/proje-plani-prd.md`) with only these essential sections:
+Create `docs/PLAN.md` (or use `templates/project-plan.md`) with only these essential sections:
 1. **Goal (2–3 sentences):** What are we building and who uses it?
 2. **In Scope (Now) vs. Out of Scope (Later):** Prevents feature creep.
 3. **Milestones (3–5 steps):**
@@ -27,6 +27,6 @@ Create `docs/PLAN.md` (or use `templates/proje-plani-prd.md`) with only these es
   luma-life plan export 1 --output docs/PLAN.md
   ```
 
-Mevcut projede önce README, testler, ilgili kaynaklar ve yerel değişikliklerden mevcut durumu çıkar. Mevcut planı güncelle veya planı yanıtta ver. Yeni bir belgeyi yalnızca gerekli olduğunda oluştur. Çok bileşenli işlerde bağımlılıkları, veri geçişini, başarısızlık durumunu ve geri alma yolunu her aşamanın kabul ölçütüyle eşleştir.
+Inspect the README, tests, relevant sources and local changes. Update the existing plan or answer inline. Create documents only as needed. Include dependencies, migrations, failure handling and rollback in acceptance criteria.
 
-Varsa `~/.luma-life/tercihlerim.md` dosyasındaki dil ve iş akışı tercihlerini mevcut istekle uyumlu olduğu ölçüde kullan.
+Respect local preferences in `~/.luma-life/preferences.md` or the legacy `tercihlerim.md` when compatible with the current request.

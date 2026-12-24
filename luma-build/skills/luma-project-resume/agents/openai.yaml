@@ -1,4 +1,4 @@
 interface:
-  display_name: "Luma Proje Takibi"
-  short_description: "Proje notlarını ve açık işleri yerelden getir"
-  default_prompt: "$luma-project-resume ile bu projede kaldığım yeri kontrol et."
+  display_name: "Luma Project Resume"
+  short_description: "Review local project notes and open tasks"
+  default_prompt: "Use $luma-project-resume to find where I left off."

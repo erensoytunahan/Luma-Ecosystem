@@ -54,7 +54,7 @@ _FIRST_SING_RE = re.compile(r"\b(?:ben|benim|bana|bende|i|my|me)\b", re.IGNORECA
 _FIRST_PLUR_RE = re.compile(r"\b(?:biz|bizim|bize|bizde|we|our|us)\b", re.IGNORECASE)
 
 _EMAIL_RE = re.compile(r"[^\s@<>\"'(),;:/\\]{1,64}@[^\s@<>\"'(),;:/\\]{1,253}\.[^\s@<>\"'(),;:/\\.]{2,24}")
-_HOME_PATH_RE = re.compile(r"(?:/Users/[^/\s\"']+|/home/[^/\s\"']+)")
+_HOME_PATH_RE = re.compile(r"/(?:Users|home)/[^/\s\"']+")
 _CRED_RE = re.compile(r"\b(?:sk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{12,}|AKIA[0-9A-Z]{12,})\b")
 
 
@@ -431,40 +431,23 @@ def build_voice_card(style: str = "default") -> dict[str, Any]:
     lang = str(rec.get("lang") or m.get("lang") or "en")
     lines: list[str] = []
     if m:
-        if lang == "tr":
-            lines.append(
-                f"Stil ({style_key}): ort. {m.get('avg_sentence_words', 0)} kelime/cümle "
-                f"(sapma {m.get('sentence_stdev', 0)} — kısa ve uzun cümleleri karıştır)."
-            )
-            lines.append(
-                f"Yapı: paragraf başına ~{m.get('avg_sentences_per_paragraph', 0)} cümle, "
-                f"madde oranı %{int(round(float(m.get('bullet_line_ratio', 0)) * 100))}, "
-                f"perspektif={m.get('perspective', 'impersonal')}."
-            )
-            lines.append(
-                f"Noktalama (1000 kelimede): em-dash={m.get('em_dash_per_1k', 0)}, "
-                f"iki nokta={m.get('colon_per_1k', 0)}, parantez={m.get('paren_per_1k', 0)}."
-            )
-            if m.get("top_transitions"):
-                lines.append(f"Doğal geçişlerin: {', '.join(m['top_transitions'])}.")
-        else:
-            lines.append(
-                f"Style ({style_key}): avg {m.get('avg_sentence_words', 0)} words/sentence "
-                f"(stdev {m.get('sentence_stdev', 0)} — mix short and long sentences)."
-            )
-            lines.append(
-                f"Structure: ~{m.get('avg_sentences_per_paragraph', 0)} sentences/paragraph, "
-                f"bullet ratio {int(round(float(m.get('bullet_line_ratio', 0)) * 100))}%, "
-                f"perspective={m.get('perspective', 'impersonal')}."
-            )
-            lines.append(
-                f"Punctuation (per 1k words): em-dash={m.get('em_dash_per_1k', 0)}, "
-                f"colon={m.get('colon_per_1k', 0)}, parens={m.get('paren_per_1k', 0)}."
-            )
-            if m.get("top_transitions"):
-                lines.append(f"Preferred transitions: {', '.join(m['top_transitions'])}.")
+        lines.append(
+            f"Style ({style_key}): avg {m.get('avg_sentence_words', 0)} words/sentence "
+            f"(stdev {m.get('sentence_stdev', 0)} — mix short and long sentences)."
+        )
+        lines.append(
+            f"Structure: ~{m.get('avg_sentences_per_paragraph', 0)} sentences/paragraph, "
+            f"bullet ratio {int(round(float(m.get('bullet_line_ratio', 0)) * 100))}%, "
+            f"perspective={m.get('perspective', 'impersonal')}."
+        )
+        lines.append(
+            f"Punctuation (per 1k words): em-dash={m.get('em_dash_per_1k', 0)}, "
+            f"colon={m.get('colon_per_1k', 0)}, parens={m.get('paren_per_1k', 0)}."
+        )
+        if m.get("top_transitions"):
+            lines.append(f"Preferred transitions: {', '.join(m['top_transitions'])}.")
     for r in rules:
-        lines.append(f"Rule: {r}" if lang == "en" else f"Kural: {r}")
+        lines.append(f"Rule: {r}")
 
     return {
         "ok": True,
@@ -506,9 +489,6 @@ def compare_text_to_style(text: str, *, style: str = "default") -> list[dict[str
         msg = (
             f"Voice drift ({style_key}): normal avg is {ref_avg:.1f} words (stdev {ref_stdev:.1f}), "
             f"draft is {cur_avg:.1f} words (stdev {cur_stdev:.1f})."
-            if lang == "en"
-            else f"Stil sapması ({style_key}): normal ortalaman {ref_avg:.1f} kelime (sapma {ref_stdev:.1f}), "
-            f"bu metin {cur_avg:.1f} kelime (sapma {cur_stdev:.1f})."
         )
         findings.append(
             {
@@ -527,9 +507,6 @@ def compare_text_to_style(text: str, *, style: str = "default") -> list[dict[str
         msg = (
             f"Voice drift ({style_key}): your profile rarely uses em-dashes ({ref_em:.1f}/1k), "
             f"but this draft has {em_count} ({cur_em:.1f}/1k)."
-            if lang == "en"
-            else f"Stil sapması ({style_key}): normalde uzun tire kullanmıyorsun ({ref_em:.1f}/1k), "
-            f"bu metinde {em_count} adet var ({cur_em:.1f}/1k)."
         )
         findings.append(
             {
@@ -550,9 +527,6 @@ def compare_text_to_style(text: str, *, style: str = "default") -> list[dict[str
         msg = (
             f"Voice drift ({style_key}): normal bullet ratio is {int(round(ref_bul * 100))}%, "
             f"draft is {int(round(cur_bul * 100))}%."
-            if lang == "en"
-            else f"Stil sapması ({style_key}): normal madde oranın %{int(round(ref_bul * 100))}, "
-            f"bu metin %{int(round(cur_bul * 100))}."
         )
         findings.append(
             {

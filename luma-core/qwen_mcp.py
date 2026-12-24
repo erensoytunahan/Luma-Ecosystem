@@ -23,7 +23,7 @@ def dispatch(method: str, params: dict | None):
         return {
             "protocolVersion": "2025-06-18",
             "capabilities": {"tools": {}},
-            "serverInfo": {"name": "luma_qwen", "version": "3.6.1"},
+            "serverInfo": {"name": "luma_qwen", "version": "3.7.0"},
         }
     if method == "ping":
         return {}

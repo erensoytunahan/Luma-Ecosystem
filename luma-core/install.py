@@ -7,6 +7,8 @@ src = Path(__file__).resolve().parent
 home = Path.home()
 root = home / ".luma-life"
 agents = home / "Library/LaunchAgents"
+if sys.platform != "darwin":
+    sys.exit("The Core scheduler requires macOS.")
 domain = f"gui/{os.getuid()}"
 parser = argparse.ArgumentParser()
 parser.add_argument("--dry-run", action="store_true")
@@ -27,8 +29,6 @@ def service(label, cmd, cwd, interval, **extra):
     subprocess.run(["launchctl", "bootstrap", domain, str(path)], check=True)
 
 
-if sys.platform != "darwin":
-    sys.exit("Core zamanlayıcısı macOS gerektirir.")
 print(root, "Core")
 if args.dry_run:
     sys.exit(0)

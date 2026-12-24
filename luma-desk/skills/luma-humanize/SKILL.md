@@ -1,25 +1,17 @@
 ---
 name: luma-humanize
-description: Türkçe veya İngilizce rapor, sunum, e-posta, ürün ve arayüz metinlerinde doğal anlatım için son okuma yap. Humanize, slow edit, non-AI, kendi dilimle yaz veya robotik ifadeleri düzelt isteklerinde kullan. Birebir aktarım ve kod kapsam dışıdır.
+description: Edit reports, presentations, emails and product copy for clarity while preserving meaning and voice. Exclude verbatim transcription and code.
 ---
 
-# Okurun gözünden son okuma
+# Edit for the reader
 
-Teslimden önce taslağı bir kez okur, bir kez editör gözüyle değerlendir. Yapay gecikme ekleme. Metni dış servise gönderme. Kullanıcı istemedikçe yalnız son sürümü sun.
+Start with what the reader needs to know or do. Match supplied examples in terminology, rhythm and formality. Use a plain professional voice when context is limited.
 
-## Ses ve amaç
+Read for natural phrasing. Prefer direct verbs, remove empty praise, repeated openings and redundant conclusions. Keep effective prose. Never invent personal experiences, quotes or deliberate mistakes.
 
-Okur bu metinle ne yapacak? İlk cümlede ihtiyacı olan bilgiyi ver. Kullanıcı örnek vermişse hitap biçimini, terimlerini ve cümle ritmini oradan al. Sohbetteki samimiyeti kurumsal alıcıya kendiliğinden taşıma. Örnek yoksa sade ve bağlama uygun yaz.
+- Make requests and deadlines visible in email.
+- Write specific slide titles backed by evidence. Avoid unsupported causal claims.
+- Label buttons with the action. Describe known errors and remedies. If the cause is unknown, say the upload failed.
+- Use concrete product language such as “Share a link”.
 
-Cümleleri sesli okur gibi kontrol et. Türkçede gereksiz isim zincirlerini fiile çevir. İngilizcede gereksiz girişleri çıkar. Aynı kalıpla başlayan paragrafları, boş övgüleri ve sonucu tekrarlayan kapanışları ayıkla. Metin zaten iyiyse koru. Doğallık için hata, argo, kişisel deneyim veya sahte alıntı ekleme.
-
-## Kullanıldığı yerde dene
-
-- Arayüzde düğmeye eylemin adını ver. Hatada ne olduğunu ve biliniyorsa çözümü söyle. “İşleminiz gerçekleştirilememiştir” yerine nedeni doğrulanmışsa “Dosya 10 MB sınırını aşıyor. Daha küçük bir dosya seçin.” Neden bilinmiyorsa “Dosya yüklenemedi.”
-- Rapor ve sunumda başlık tek başına anlamlı olsun. “Performansta kayda değer ilerleme” yerine veri destekliyorsa “Mayısta bekleme süresi 12 dakikadan 9 dakikaya indi.” Nedeni veriden çıkmıyorsa tahmin etme.
-- E-postada talebi ve varsa tarihi görünür tut. “Gerekli kontrollerin sağlanması hususunda desteğinizi rica ederim” yerine “Ekli tabloyu kontrol edebilir misiniz?”
-- İngilizce ürün metninde somut eylemi seç. “Unlock seamless sharing” yerine işlev uygunsa “Share a link”.
-
-## Anlam kontrolü
-
-Son metni kaynakla karşılaştır. Sayılar, birimler, dönem, olumsuzluk, koşullar, belirsizlik, bağlantılar, kaynaklar ve gerekli yapay zekâ beyanları korunsun. “Cuma bitebilir” ifadesini “Cuma bitecek” diye değiştirme. Şablon değişkenlerini, kodu ve doğrudan alıntıları aynen bırak. İnsan yazarlığı veya dedektör sonucu garantisi verme.
+Check figures, units, dates, negation, uncertainty, links, sources and required AI disclosures against the original. Preserve code, placeholders and direct quotations. Never promise human authorship or detector outcomes. Review once as a reader and once as an editor. Keep the draft local. Return only the final version unless asked otherwise.

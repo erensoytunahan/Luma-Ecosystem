@@ -15,4 +15,4 @@ Use this skill when the user wants help analyzing, cleaning, converting, or form
    - Extract tables or key sections cleanly, merge/split guidance, and turn raw notes into polished Markdown/Word/slide outlines.
 3. **Safety First:** Never overwrite the original document in place unless explicitly asked; save cleaned or converted outputs to a new filename (e.g., `report_cleaned.csv`).
 
-Varsa `~/.luma-life/tercihlerim.md` dosyasındaki dil ve iş akışı tercihlerini mevcut istekle uyumlu olduğu ölçüde kullan.
+Respect local preferences in `~/.luma-life/preferences.md` or the legacy `tercihlerim.md` when compatible with the current request.

@@ -31,7 +31,7 @@ import luma_profile  # noqa: E402
 MAX_PROPOSAL_BYTES = 64_000
 
 _EMAIL_RE = re.compile(r"[^\s@<>\"'(),;:/\\]{1,64}@[^\s@<>\"'(),;:/\\]{1,253}\.[^\s@<>\"'(),;:/\\.]{2,24}")
-_HOME_PATH_RE = re.compile(r"(?:/Users/[^/\s\"']+|/home/[^/\s\"']+)")
+_HOME_PATH_RE = re.compile(r"/(?:Users|home)/[^/\s\"']+")
 _CRED_RE = re.compile(r"\b(?:sk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{12,}|AKIA[0-9A-Z]{12,})\b")
 _WORD_RE = re.compile(r"[A-Za-zÇĞİÖŞÜçğıöşü][A-Za-zÇĞİÖŞÜçğıöşü0-9_-]{2,}")
 
@@ -40,7 +40,7 @@ _STOPWORDS = frozenset(
         "the", "and", "for", "with", "that", "this", "from", "into", "about", "your",
         "have", "has", "was", "were", "are", "not", "but", "you", "all", "new", "use",
         "add", "fix", "run", "set", "get", "update", "check", "test", "todo", "task",
-        "note", "genel", "bir", "için", "icin", "olan", "olarak", "gibi", "daha",
+        "note", "general", "bir", "için", "icin", "olan", "olarak", "gibi", "daha",
         "ile", "veya", "ama", "çok", "cok", "her", "bu", "şu", "var", "yok", "yap",
         "ekle", "kontrol", "guncelle", "güncelle", "son", "ilk", "yeni", "plan",
     }
@@ -92,7 +92,7 @@ def build_evolve_brief(*, days: int = 14, project: str = "") -> dict[str, Any]:
     window_days = max(1, min(int(days), 90))
     proj = (project or "").strip()
     profile = luma_profile.load_profile()
-    lang = str(profile.get("language") or "tr").strip().lower()
+    lang = str(profile.get("language") or "en").strip().lower()
     domain = str(profile.get("domain") or "general").strip().lower()
     prefs = profile.get("learned_preferences")
     prefs_count = len(prefs) if isinstance(prefs, list) else 0
@@ -299,24 +299,14 @@ def build_evolve_brief(*, days: int = 14, project: str = "") -> dict[str, Any]:
     }
 
     topic_hint = ", ".join(top_topics[:4]) if top_topics else domain
-    if lang == "en":
-        research_prompts = [
-            f"Design one lightweight checklist or template tailored to '{domain}' focusing on: {topic_hint}.",
-            "Research current best-practice workflows for the top recurring bottleneck and propose one pending rule via luma_evolve_propose.",
-        ]
-        if recurring_frictions:
-            research_prompts.append(
-                f"Create a preventive rule for recurring friction '{recurring_frictions[0]['fingerprint']}'."
-            )
-    else:
-        research_prompts = [
-            f"'{domain}' alanına ve şu aktif konulara özel hafif bir şablon/skill öner: {topic_hint}.",
-            "En sık tekrarlanan tıkanıklık için güncel en iyi pratiği araştır ve luma_evolve_propose ile onaya gönder.",
-        ]
-        if recurring_frictions:
-            research_prompts.append(
-                f"'{recurring_frictions[0]['fingerprint']}' sürtünmesini tekrar oluşmadan önleyen kısa bir kural yaz."
-            )
+    research_prompts = [
+        f"Design one lightweight checklist or template tailored to '{domain}' focusing on: {topic_hint}.",
+        "Research current best-practice workflows for the top recurring bottleneck and propose one pending rule via luma_evolve_propose.",
+    ]
+    if recurring_frictions:
+        research_prompts.append(
+            f"Create a preventive rule for recurring friction '{recurring_frictions[0]['fingerprint']}'."
+        )
 
     return {
         "ok": True,

@@ -1,4 +1,4 @@
 interface:
   display_name: "Luma Humanize"
-  short_description: "Metni okura göre sadeleştir ve anlamı koru"
+  short_description: "Simplify a draft while preserving its meaning"
   default_prompt: "Use $luma-humanize to edit this draft for its intended audience while preserving facts and tone."

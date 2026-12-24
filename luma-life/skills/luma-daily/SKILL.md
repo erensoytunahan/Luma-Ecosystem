@@ -20,6 +20,6 @@ Run with `python3 "<cli_path>"` (macOS/Linux) or `python "<cli_path>"` (Windows)
 - Present daily/weekly plans cleanly with short bullet points grouped by time or priority.
 - Keep everything local to `~/.luma-life/` and ask before deleting saved records.
 
-Varsa `~/.luma-life/tercihlerim.md` dosyasındaki dil ve iş akışı tercihlerini mevcut istekle uyumlu olduğu ölçüde kullan.
+Respect local preferences in `~/.luma-life/preferences.md` or the legacy `tercihlerim.md` when compatible with the current request.
 
-Görev ve notları bir projeye bağlamak için `--project "Ad"` ekle. Proje özeti için `project "Ad"`, yerel pano için `dashboard` çalıştır. Tarih vermek bildirim kurmaz. Bütçe limiti sıfırsa kullanıcı bir sınır belirlememiştir.
+Use `--project "Name"` for tasks and notes, `project "Name"` for summaries and `dashboard` for a local view. Dates do not schedule notifications. A zero budget limit means no limit.

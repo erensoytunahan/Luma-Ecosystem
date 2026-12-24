@@ -6,13 +6,14 @@
 4. **Never Claim Done Without Running a Test:** Run at least one concrete test or verification command and report the observed result before marking a milestone complete.
 5. **Preserve Working Behavior:** Make targeted edits and avoid breaking previously working features.
 
-## Luma proje araçları
+## Project tools
 
-Proje kökünde, kullanıcı isim vermese de ilgili aşamada aşağıdaki kurulu beceriyi seç. Projeye özgü kuralları koru.
-- CSV veya Excel içe aktarma, kaynak değişimi, veri kalitesi ve yinelenen kayıt kontrolü için luma-data-quality.
-- Web arayüzü değişikliği sonrası mobil ve masaüstü taşma, kırpılma ve görsel regresyon denetimi için luma-visual-qa.
-- Proje kararlarını hatırlama, geçmiş tercihler, oturuma devam ve açıkça istenen karar kaydı için luma-memory.
-- Ekran tasarımı, etkileşim, erişilebilirlik ve tasarım tutarlılığı için luma-ui-ux.
-- Aynı metrik özetinden Excel, PDF ve PowerPoint rapor paketi oluşturma için luma-reporting.
-- Yavaş SQLite sorgusu, API gecikmesi veya web yükleme süresi analizi için luma-performance.
-- Riskli toplu kaynak düzenlemelerinde değişiklik öncesi geri dönüş kopyası ve istenen geri yükleme için luma-backup.
+Choose the relevant installed skill at each step. Respect project-specific rules.
+
+- `luma-backup` — Back up affected source files before risky edits and restore on explicit request.
+- `luma-data-quality` — Validate CSV and Excel imports, source changes and duplicate records.
+- `luma-memory` — Review project decisions and record them when requested.
+- `luma-performance` — Investigate slow SQLite queries, API latency and page load time.
+- `luma-reporting` — Create spreadsheet, PDF and slide reports from the same metrics.
+- `luma-ui-ux` — Review screen design, interaction, accessibility and consistency.
+- `luma-visual-qa` — Check mobile and desktop layouts for clipping, overflow and visual regressions.

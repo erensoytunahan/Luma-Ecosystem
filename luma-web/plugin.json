@@ -1,7 +1,7 @@
 {
   "name": "luma-web",
   "displayName": "Luma Web",
-  "version": "3.6.1",
+  "version": "3.7.0",
   "description": "Smart web browsing, multi-source internet research, product and travel comparisons, article/PDF summarization, and fact verification.",
   "author": "avci (avcomr)",
   "lineage": {
@@ -10,8 +10,8 @@
     "dedication": "Made with avci (avcomr) alongside Orbit — a gift for all beloved users."
   },
   "suggestedPrompts": [
-    "Bu 3 ürünü güncel fiyat, özellik ve kullanıcı yorumlarına göre kaynaklı tablo halinde karşılaştır",
-    "Bu makale veya web sayfasını önemli maddeler halinde özetle ve iddiaları doğrula",
-    "Şu tarihler için en uygun uçuş ve konaklama seçeneklerini araştırıp karşılaştır"
+    "Compare three products with sources.",
+    "Check the date and evidence for this claim.",
+    "Summarize this article."
   ]
 }

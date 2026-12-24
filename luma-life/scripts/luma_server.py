@@ -46,6 +46,8 @@ def collect_state(project: str = "") -> dict[str, Any]:
     proj = project.strip()
     month = luma_life.current_month()
     profile = luma_profile.load_profile()
+    if not luma_profile.profile_exists():
+        profile["language"] = luma_profile.detect_system_language()
     conn = luma_memory.get_conn()
     try:
         if proj:
@@ -316,7 +318,7 @@ def create_server(port: int = 0) -> tuple[ThreadingHTTPServer, str, str]:
                     conn = luma_memory.get_conn()
                     cur = conn.execute(
                         "INSERT INTO notes (title, body, tag, created_at, project) VALUES (?, ?, ?, ?, ?)",
-                        (title, str(body.get("body", "")), str(body.get("tag", "genel")) or "genel", luma_life.now_iso(), proj),
+                        (title, str(body.get("body", "")), str(body.get("tag", "general")) or "general", luma_life.now_iso(), proj),
                     )
                     conn.commit()
                     conn.close()
@@ -441,7 +443,9 @@ def create_server(port: int = 0) -> tuple[ThreadingHTTPServer, str, str]:
                     return
 
                 if path == "/api/onboarding/complete":
-                    lang = str(body.get("language", "tr"))
+                    if luma_profile.profile_exists():
+                        raise ValueError("Profile already exists. Open Settings to edit it.")
+                    lang = str(body.get("language", "en"))
                     prof = luma_profile.init_profile(
                         name=str(body.get("name", "")),
                         language=lang,
@@ -454,7 +458,7 @@ def create_server(port: int = 0) -> tuple[ThreadingHTTPServer, str, str]:
                     created = luma_evolve.analyze_and_propose(prof, luma_memory.db_path())
                     starter_plan = None
                     if not luma_plans.list_plans(limit=1):
-                        starter_title = "Starter Plan" if lang == "en" else "Başlangıç Planı"
+                        starter_title = "Starter Plan"
                         starter_plan = luma_plans.create_plan(
                             title=starter_title,
                             project="starter",
@@ -503,7 +507,7 @@ def create_server(port: int = 0) -> tuple[ThreadingHTTPServer, str, str]:
                 if path == "/api/profile/update":
                     prof = luma_profile.init_profile(
                         name=str(body.get("name", "")),
-                        language=str(body.get("language", "tr")),
+                        language=str(body.get("language", "en")),
                         skill_level=str(body.get("skill_level", "beginner")),
                         domain=str(body.get("domain", "general")),
                         tone=str(body.get("tone", "plain")),

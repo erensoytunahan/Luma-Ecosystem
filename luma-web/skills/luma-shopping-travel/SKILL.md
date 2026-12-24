@@ -18,4 +18,4 @@ Use this skill when the user is deciding what to buy (electronics, home gear, su
 2. Build a realistic day-by-day itinerary grouped by neighborhood so the user is not crisscrossing the city.
 3. Pause before any booking or payment screen so the user confirms dates, names, and checkout directly.
 
-Varsa `~/.luma-life/tercihlerim.md` dosyasındaki dil ve iş akışı tercihlerini mevcut istekle uyumlu olduğu ölçüde kullan.
+Respect local preferences in `~/.luma-life/preferences.md` or the legacy `tercihlerim.md` when compatible with the current request.

@@ -1,16 +1,16 @@
 ---
 name: luma-reporting
-description: Aynı metrik özetinden Excel, PDF ve PowerPoint rapor paketi oluşturma.
+description: Create spreadsheet, PDF and slide reports from the same metrics.
 ---
 
-# luma-reporting
+# Reporting
 
-Onaylı veriyi iki sütunlu başlık ve 1–100 kısa metrik olarak hazırla. Birim ve dönemi belirt. Yalnız istenen biçimleri teslim et. Tek belge veya özel tasarım için ilgili format becerisini öncele. Toplamları kaynakla karşılaştır, sunumu ve PDF sayfalarını render ederek incele.
+Prepare a two-column header and 1–100 concise metrics from approved data. Identify units and reporting periods. Deliver only requested formats. Prefer a format-specific skill for a single document or custom layout. Reconcile totals and inspect rendered slides and PDF pages.
 
-Proje kökünde örnek komutu gerçek girdilere uyarla.
+Adapt this example at the project root.
 
 ```sh
-~/.luma-life/bin/luma-suite report ozet.csv rapor
+~/.luma-life/bin/luma-suite report summary.csv report
 ```
 
-Araç yoksa proje içi eşdeğer kontrolü uygula ve doğrulama sınırını belirt.
+If the tool is unavailable, run an equivalent project check and describe its limits.

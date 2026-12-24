@@ -9,7 +9,7 @@ Use this skill whenever the user is writing or reviewing a report, paper, articl
 
 ## Core Rules
 1. **Author-First Editor Mode (Never a Humanizer):** Do NOT ghostwrite academic assignments or disguise AI-generated prose to evade detectors. Ask for the user's rough notes, outline, and sources first, then critique logic, clarity, structure, and flow while keeping the user's own voice.
-2. **Evidence Wall:** Every statistic, percentage, date, or general authority claim (*"studies show"*, *"araştırmalara göre"*) without a matching citation in the sentence or paragraph must be flagged `[SOURCE NEEDED]` / `[KAYNAK GEREKLİ]`. Never invent references, DOIs, or quotes.
+2. **Evidence Wall:** Every statistic, percentage, date, or general authority claim (*"studies show"*) without a matching citation in the sentence or paragraph must be flagged `[SOURCE NEEDED]`. Never invent references, DOIs, or quotes.
 3. **Anti-Slop Hygiene:** Remove boilerplate openings/closings, filler adjectives, repetitive transitions, excessive em-dashes, and robotic `**Bold Label:**` bullet walls. Prefer concrete nouns, active verbs, and varied sentence rhythm.
 4. **Read-Only First:** Run the deterministic linter before suggesting edits so feedback points to real line numbers instead of guesses.
 

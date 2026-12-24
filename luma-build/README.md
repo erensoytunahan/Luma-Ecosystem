@@ -1,32 +1,26 @@
 # Luma Build
 
-**Luma Build**, küçük ve orta ölçekli yazılım/otomasyon projelerini karmaşık kurumsal bürokrasi olmadan, düzenli ve anlaşılır bir akışla planlamak, kodlamak ve test etmek için tasarlanmıştır.
+[Quick start](../README.md)
 
-## Akış Nasıl Çalışır?
+Plan a project, review code and run local quality checks.
 
-1. **Planla (`project-manager`):** Fikri netleştirir, 1 sayfalık sade bir PRD ve adım adım milestone listesi çıkarır.
-2. **Geliştir (`head-engineer`):** Her milestone'u küçük, temiz ve okunabilir adımlarla kodlar.
-3. **Test Et (`quality-tester`):** Gerçek test ve hata kontrolleriyle çalıştığını doğrular.
+Run from the package root
 
-## Yetenekler (11 Skill)
+```
+python3 luma-build/scripts/luma_gate.py scan .
+```
 
-- **`luma-project-plan`**: 1 sayfalık sade PRD, kapsam sınırları ve milestone planlama.
-- **`luma-project-resume`** aynı proje adıyla kaydedilen görevleri ve son beş notu getirir.
-- **`luma-code`**: Temiz kodlama, küçük/orta özellik geliştirme ve odaklı hata düzeltme.
-- **`luma-qa-test`**: Temel birim/duman testleri, kenar durum kontrolü ve bug raporlama.
+## Skills
 
-## Proje araçları
-
-- luma-data-quality CSV ve Excel verisini kontrol eder.
-- luma-visual-qa ekran görüntülerini karşılaştırır.
-- luma-ui-ux erişilebilirlik ve tutarlılık sorunlarını inceler.
-- luma-memory proje dizinine göre kararları ayırır.
-- luma-reporting iki sütunlu özetten üç rapor üretir.
-- luma-performance SQLite planını ve HAR sürelerini inceler.
-- luma-backup seçili kaynakları yedekler ve geri yükler.
-
-## Uzman Ajanlar (3 Ajan)
-
-- **`project-manager`**: Project Creator & Manager — proje iskeletini, hedefini ve milestone sırasını netleştirir.
-- **`head-engineer`**: Head Engineer — sade, sürdürülebilir mimari kurar ve kodu yazar.
-- **`quality-tester`**: Quality & Bug Tester — hataları yakalar, testleri çalıştırır ve teslim öncesi onay verir.
+- [luma-backup](skills/luma-backup/SKILL.md)
+- [luma-code](skills/luma-code/SKILL.md)
+- [luma-data-quality](skills/luma-data-quality/SKILL.md)
+- [luma-gate](skills/luma-gate/SKILL.md)
+- [luma-memory](skills/luma-memory/SKILL.md)
+- [luma-performance](skills/luma-performance/SKILL.md)
+- [luma-project-plan](skills/luma-project-plan/SKILL.md)
+- [luma-project-resume](skills/luma-project-resume/SKILL.md)
+- [luma-qa-test](skills/luma-qa-test/SKILL.md)
+- [luma-reporting](skills/luma-reporting/SKILL.md)
+- [luma-ui-ux](skills/luma-ui-ux/SKILL.md)
+- [luma-visual-qa](skills/luma-visual-qa/SKILL.md)

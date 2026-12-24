@@ -35,11 +35,11 @@ class TestLumaLifeCLI(unittest.TestCase):
     def test_tasks_notes_budget_and_brief(self) -> None:
         code, out, _ = self.run_cli(["task", "add", "Uçak biletini kontrol et", "--due", "2026-12-22", "--priority", "high"])
         self.assertEqual(code, 0)
-        self.assertIn("Görev eklendi", out)
+        self.assertIn("Task added", out)
 
         code, out, _ = self.run_cli(["note", "add", "Tatil fikri", "--body", "Kaş veya Fethiye", "--tag", "seyahat"])
         self.assertEqual(code, 0)
-        self.assertIn("Not kaydedildi", out)
+        self.assertIn("Note saved", out)
 
         code, out, _ = self.run_cli(["note", "search", "Fethiye"])
         self.assertEqual(code, 0)
@@ -77,10 +77,10 @@ class TestLumaLifeCLI(unittest.TestCase):
 
         code, out, _ = self.run_cli(["brief"])
         self.assertEqual(code, 0)
-        self.assertIn("Açık Görevler (11)", out)
-        self.assertIn("+1 görev daha", out)
-        self.assertIn("Harcanan (USD) : 0.00 USD", out)
-        self.assertIn("Diğer (TRY)", out)
+        self.assertIn("Open Tasks (11)", out)
+        self.assertIn("1 more task", out)
+        self.assertIn("Spent (USD) : 0.00 USD", out)
+        self.assertIn("Other (TRY)", out)
         self.assertIn("450.00 TRY", out)
 
         code, _, err = self.run_cli(["budget", "add", "--amount", "nan", "--category", "test"])
@@ -107,7 +107,7 @@ class TestLumaLifeCLI(unittest.TestCase):
         self.assertIn("A&amp;B", page)
         self.assertNotIn('B"><script>', page)
         self.assertIn('>13</div>', page)
-        self.assertIn("Limit belirlenmedi", page)
+        self.assertIn("No limit set", page)
 
     def test_weekly_seven_dates(self):
         import datetime
@@ -131,8 +131,8 @@ class TestLumaLifeCLI(unittest.TestCase):
 
         code, out, _ = self.run_cli(["weekly", "--save"])
         self.assertEqual(code, 0)
-        self.assertIn("Geciken Görevler (1)", out)
-        self.assertIn("Rapor kaydedildi", out)
+        self.assertIn("Overdue Tasks (1)", out)
+        self.assertIn("Report saved", out)
 
         code, out, _ = self.run_cli(["export", "--format", "json"])
         self.assertEqual(code, 0)
@@ -140,7 +140,7 @@ class TestLumaLifeCLI(unittest.TestCase):
 
         code, out, _ = self.run_cli(["export", "--format", "md"])
         self.assertEqual(code, 0)
-        self.assertIn("# Luma Life Yedeği", out)
+        self.assertIn("# Luma Life Backup", out)
 
     def test_dashboard_html_generation_and_escaping(self) -> None:
         self.run_cli(["task", "add", "<script>alert(1)</script> görev", "--priority", "high"])
@@ -149,11 +149,11 @@ class TestLumaLifeCLI(unittest.TestCase):
 
         code, out, _ = self.run_cli(["dashboard", "--no-open"])
         self.assertEqual(code, 0)
-        self.assertIn("Kişisel pano oluşturuldu", out)
+        self.assertIn("Personal dashboard created", out)
         dash_file = Path(self._tmp.name) / "dashboard.html"
         self.assertTrue(dash_file.is_file())
         content = dash_file.read_text(encoding="utf-8")
-        self.assertIn("Luma Life — Kişisel Pano", content)
+        self.assertIn("Luma Life — Personal Dashboard", content)
         self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", content)
         self.assertNotIn("<script>alert(1)</script>", content)
 

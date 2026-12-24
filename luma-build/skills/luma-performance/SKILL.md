@@ -1,18 +1,18 @@
 ---
 name: luma-performance
-description: Yavaş SQLite sorgusu, API gecikmesi veya web yükleme süresi analizi.
+description: Investigate slow SQLite queries, API latency and page load time.
 ---
 
-# luma-performance
+# Performance
 
-SQLite için EXPLAIN QUERY PLAN ile tarama ve indeks kullanımını belirle. Web için visual çıktısındaki loadMs ilk göstergedir. Yan etkisiz yerel test uç noktalarında aynı girdilerle ısınma ve en az beş tekrar yap. Medyan ve en kötü süreyi önce ve sonra karşılaştır. Sonuç eşitliğini doğrula. Üretim yük testi yapma.
+Use `EXPLAIN QUERY PLAN` to identify scans and index usage. Start with `loadMs` for pages. Warm up a safe local endpoint and repeat at least five times with identical inputs. Compare median and worst times before and after. Confirm equivalent results. Never load test production.
 
-Proje kökünde örnek komutu gerçek girdilere uyarla.
+Inspect a private local HAR offline with `~/.luma-life/bin/luma-suite timings sample.har /api/items --method GET`. The path and method must match exactly. Hosts and query strings are grouped, so use a single server and comparable requests. Never share the HAR.
+
+Adapt this example at the project root.
 
 ```sh
-~/.luma-life/bin/luma-suite performance ornek.sqlite3 "SELECT * FROM tablo WHERE id=1"
+~/.luma-life/bin/luma-suite performance sample.sqlite3 "SELECT * FROM items WHERE id=1"
 ```
 
-Araç yoksa proje içi eşdeğer kontrolü uygula ve doğrulama sınırını belirt.
-
-Mevcut yerel HAR kaydını ağ isteği yapmadan incelemek için `~/.luma-life/bin/luma-suite timings kayit.har /api/items --method GET` kullan. Tam yol ve yöntem eşleşir, farklı alan adları ve sorgu parametreleri birlikte sayılır. Tek sunucu ve karşılaştırılabilir girdiler kullan. HAR dosyası hassas veri içerebilir, paylaşma.
+If the tool is unavailable, run an equivalent project check and describe its limits.

@@ -17,4 +17,4 @@ Use this skill when the user shares a long URL, PDF, document, transcript, or no
 - Never invent details not present in the source material.
 - If the user asks for a specific angle (e.g., cost, timeline, risks), prioritize that section first.
 
-Varsa `~/.luma-life/tercihlerim.md` dosyasındaki dil ve iş akışı tercihlerini mevcut istekle uyumlu olduğu ölçüde kullan.
+Respect local preferences in `~/.luma-life/preferences.md` or the legacy `tercihlerim.md` when compatible with the current request.

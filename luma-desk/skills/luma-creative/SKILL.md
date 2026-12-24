@@ -15,4 +15,4 @@ Use this skill for everyday writing, rewriting, translation, slide deck preparat
 3. **Translations & Rewrites:** Preserve intent, nuance, and natural phrasing in the target language rather than literal word-for-word translation.
 4. **Visuals & Diagrams:** When the user needs a diagram, chart, or generated image, provide a clean Mermaid diagram, structured layout, or concrete visual brief (subject, style, composition, colors, aspect ratio).
 
-Varsa `~/.luma-life/tercihlerim.md` dosyasındaki dil ve iş akışı tercihlerini mevcut istekle uyumlu olduğu ölçüde kullan.
+Respect local preferences in `~/.luma-life/preferences.md` or the legacy `tercihlerim.md` when compatible with the current request.

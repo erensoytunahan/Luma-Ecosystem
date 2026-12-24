@@ -271,8 +271,7 @@ def weekly_rd(
     proj = project.strip()
     profile = luma_profile.load_profile()
     domain = str(profile.get("domain") or "general")
-    lang = str(profile.get("language") or "tr").strip().lower()
-    is_en = lang == "en"
+    lang = str(profile.get("language") or "en").strip().lower()
 
     now_dt = dt.datetime.now()
     iso_year, iso_week, _ = now_dt.isocalendar()
@@ -347,13 +346,9 @@ def weekly_rd(
         c_proj = str(c["project"] or "general")
         title = (
             f"Prevent repeated friction: {fp}"
-            if is_en
-            else f"Tekrarlanan sürtünmeyi önle: {fp}"
         )
         summary = (
             f"Seen across {c['session_count']} sessions ({c['total_minutes_lost']} min lost) in {c_proj}."
-            if is_en
-            else f"{c_proj} içinde {c['session_count']} farklı oturumda ({c['total_minutes_lost']} dk kayıp) görüldü."
         )
         body = (
             f"# {title}\n\n"
@@ -401,46 +396,25 @@ def weekly_rd(
                     auto_skipped.append(pid)
 
     # Compose Obsidian-compatible weekly dossier in vault/weekly/<YYYY-Www>.md
-    if is_en:
-        coach = (
-            f"Completed {done_7d} task(s), {open_cnt} open ({overdue_cnt} overdue), "
-            f"{len(active_plans)} active plan(s), {len(candidates)} friction candidate(s), "
-            f"{len(auto_applied)} auto-applied upgrade(s)."
-        )
-        md_lines = [
-            f"# Weekly R&D & Pulse — {week_id}",
-            "",
-            f"- **Domain:** `{domain}` | **Scope:** `{proj or 'all'}`",
-            f"- **Summary:** {coach}",
-            "",
-            "## Metrics (Last 7 Days)",
-            f"- Completed tasks: **{done_7d}**",
-            f"- Open tasks: **{open_cnt}** (overdue: **{overdue_cnt}**)",
-            f"- Session handoffs: **{len(handoff_rows)}**",
-            f"- Recurring friction candidates (2+ sessions): **{len(candidates)}**",
-            "",
-            "## Active Plans",
-        ]
-    else:
-        coach = (
-            f"Son 7 günde {done_7d} görev tamamlandı, {open_cnt} açık ({overdue_cnt} gecikmiş), "
-            f"{len(active_plans)} aktif plan, {len(candidates)} sürtünme adayı, "
-            f"{len(auto_applied)} güvenli otomatik yükseltme uygulandı."
-        )
-        md_lines = [
-            f"# Haftalık Ar-Ge & Nabız — {week_id}",
-            "",
-            f"- **Alan (Domain):** `{domain}` | **Kapsam:** `{proj or 'tümü'}`",
-            f"- **Özet:** {coach}",
-            "",
-            "## Metrikler (Son 7 Gün)",
-            f"- Tamamlanan görev: **{done_7d}**",
-            f"- Açık görev: **{open_cnt}** (gecikmiş: **{overdue_cnt}**)",
-            f"- Oturum devri: **{len(handoff_rows)}**",
-            f"- Tekrarlayan sürtünme adayı (2+ oturum): **{len(candidates)}**",
-            "",
-            "## Aktif Planlar",
-        ]
+    coach = (
+        f"Completed {done_7d} task(s), {open_cnt} open ({overdue_cnt} overdue), "
+        f"{len(active_plans)} active plan(s), {len(candidates)} friction candidate(s), "
+        f"{len(auto_applied)} auto-applied upgrade(s)."
+    )
+    md_lines = [
+        f"# Weekly R&D & Pulse — {week_id}",
+        "",
+        f"- **Domain:** `{domain}` | **Scope:** `{proj or 'all'}`",
+        f"- **Summary:** {coach}",
+        "",
+        "## Metrics (Last 7 Days)",
+        f"- Completed tasks: **{done_7d}**",
+        f"- Open tasks: **{open_cnt}** (overdue: **{overdue_cnt}**)",
+        f"- Session handoffs: **{len(handoff_rows)}**",
+        f"- Recurring friction candidates (2+ sessions): **{len(candidates)}**",
+        "",
+        "## Active Plans",
+    ]
 
     if active_plans:
         for p in active_plans:
@@ -449,7 +423,7 @@ def weekly_rd(
     else:
         md_lines.append("- —")
 
-    md_lines.extend(["", "## Friction Candidates" if is_en else "## Sürtünme Adayları"])
+    md_lines.extend(["", "## Friction Candidates"])
     if candidates:
         for c in candidates:
             md_lines.append(
@@ -459,7 +433,7 @@ def weekly_rd(
     else:
         md_lines.append("- —")
 
-    md_lines.extend(["", "## Recent Handoffs" if is_en else "## Son Devir Notları"])
+    md_lines.extend(["", "## Recent Handoffs"])
     if handoff_rows:
         for h in handoff_rows:
             md_lines.append(f"- [[{h['title']}]] ({str(h['created_at'])[:10]})")
@@ -467,7 +441,7 @@ def weekly_rd(
         md_lines.append("- —")
 
     note = luma_vault.upsert_vault_note(
-        title=f"Weekly R&D {week_id}" if is_en else f"Haftalık Ar-Ge {week_id}",
+        title=f"Weekly R&D {week_id}",
         body="\n".join(md_lines) + "\n",
         folder="weekly",
         tags=["weekly", "rd", luma_vault.slugify(domain)],

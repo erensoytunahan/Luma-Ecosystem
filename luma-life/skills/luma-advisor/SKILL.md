@@ -13,4 +13,4 @@ Use this skill whenever the user asks for guidance on software, engineering, har
 3. **Clear Recommendation:** Give one concrete recommended path for their situation, plus when they would choose an alternative instead.
 4. **Step-by-Step Next Actions:** End with 2–4 simple, actionable next steps rather than abstract theory.
 
-Varsa `~/.luma-life/tercihlerim.md` dosyasındaki dil ve iş akışı tercihlerini mevcut istekle uyumlu olduğu ölçüde kullan.
+Respect local preferences in `~/.luma-life/preferences.md` or the legacy `tercihlerim.md` when compatible with the current request.

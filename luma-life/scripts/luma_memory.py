@@ -139,7 +139,7 @@ def _apply_migrations(conn: sqlite3.Connection) -> None:
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     title TEXT NOT NULL,
                     body TEXT NOT NULL DEFAULT '',
-                    tag TEXT NOT NULL DEFAULT 'genel',
+                    tag TEXT NOT NULL DEFAULT 'general',
                     created_at TEXT NOT NULL,
                     project TEXT NOT NULL DEFAULT ''
                 )

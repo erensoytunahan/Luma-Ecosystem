@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Yerel Qwen ile kod sorularına ikinci görüş."""
+"""Get a second opinion on code from local Qwen."""
 import argparse
 import ast
 import http.client
@@ -29,13 +29,13 @@ def request(path, data=None, timeout=2):
 
 
 def ask(question, local=False, output=None):
-    instruction = "Kod danışmanısın. Kısa ve Türkçe yanıtla."
+    instruction = "You advise on code. Answer briefly in English."
     if local:
-        instruction = "Görevi doğrudan tamamla. Kısa ve Türkçe yanıtla."
+        instruction = "Complete the task directly. Answer briefly in English."
     if output:
-        instruction = ("JSON code alanında tek bir kısa geçerli Python 3 programı üret. Markdown kullanma. "
-                       "Kararını yorum satırlarında açıkla. İstenen testleri assert ile "
-                       "if __name__ == '__main__' bloğuna yaz. Kod çalıştırdığını iddia etme.")
+        instruction = ("Return a short valid Python 3 program in the JSON code field. No Markdown. "
+                       "Explain decisions in comments. Put requested assertions in "
+                       "if __name__ == '__main__' only. Do not claim you ran the code.")
     server = None
     try:
         try:
@@ -52,9 +52,9 @@ def ask(question, local=False, output=None):
                     break
                 except ConnectionRefusedError:
                     if server.poll() is not None:
-                        raise RuntimeError("Ollama başlatılamadı")
+                        raise RuntimeError("Could not start Ollama")
             else:
-                raise RuntimeError("Ollama hazır değil")
+                raise RuntimeError("Ollama is not ready")
         result = request("generate", {
             "model": MODEL, "stream": False, "prompt": question,
             "system": instruction,
@@ -66,25 +66,25 @@ def ask(question, local=False, output=None):
         }, timeout=120)
         answer = result.get("response", "").strip()
         if not answer:
-            raise RuntimeError("Boş yanıt")
+            raise RuntimeError("Empty response")
         if local:
-            print("Qwen tokenları | girdi", result.get("prompt_eval_count"),
-                  "| çıktı", result.get("eval_count"), file=sys.stderr)
+            print("Qwen tokens | input", result.get("prompt_eval_count"),
+                  "| output", result.get("eval_count"), file=sys.stderr)
         if output:
             if result.get("done_reason") == "length":
-                raise ValueError("Yanıt kesildi")
+                raise ValueError("Response truncated")
             answer = json.loads(answer)["code"].strip()
             if "```python" in answer:
                 answer = answer.split("```python", 1)[1].split("```", 1)[0].strip()
             if not ast.parse(answer).body:
-                raise ValueError("Kod bulunamadı")
+                raise ValueError("No code found")
             with output.open("x", encoding="utf-8") as dest:
                 dest.write(answer + "\n")
-            print(f"{output} oluşturuldu. Kod çalıştırılmadı.")
+            print(f"{output} created. Code was not executed.")
             return
         print(answer)
         if result.get("done_reason") == "length":
-            print("Yanıt uzunluk sınırında kesildi.", file=sys.stderr)
+            print("Response truncated at the length limit.", file=sys.stderr)
     finally:
         if server is not None:
             server.terminate()
@@ -97,16 +97,16 @@ def ask(question, local=False, output=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("soru", help="Soru veya standart girdi için -")
+    parser.add_argument("question", help="Question or - for standard input")
     parser.add_argument("--local", action="store_true")
     parser.add_argument("output", nargs="?", type=Path)
     args = parser.parse_args()
     if args.output and (not args.local or args.output.suffix != ".py" or args.output.exists()):
-        parser.error("Yeni bir .py dosyası belirt")
-    question = (sys.stdin.read(4001) if args.soru == "-" else args.soru).strip()
+        parser.error("Specify a new .py file")
+    question = (sys.stdin.read(4001) if args.question == "-" else args.question).strip()
     if not 1 <= len(question) <= 4000:
-        parser.error("1–4000 karakterlik soru gerekli")
+        parser.error("Enter a question of 1–4000 characters")
     try:
         ask(question, args.local, args.output)
     except (OSError, SyntaxError, ValueError, RuntimeError, http.client.HTTPException) as error:
-        sys.exit(f"Yerel Qwen kullanılamadı ({error}).")
+        sys.exit(f"Local Qwen unavailable ({error}).")

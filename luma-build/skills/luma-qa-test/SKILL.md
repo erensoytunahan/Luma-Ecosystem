@@ -13,10 +13,10 @@ Use this skill to verify that code, scripts, or projects actually work reliably 
 3. **Automated Basic Tests:** Write or run lightweight unit/smoke tests and verify they pass with real terminal output.
 4. **Bug Triage:** List any failing case clearly with reproduction steps, severity, and a direct fix recommendation.
 
-Arayüzde ana akışı dar ve geniş ekranda, klavyeyle ve mümkünse boş, dolu, hata durumlarında dene. Veri yazan testleri geçici bir alanda çalıştır. Hata düzeltmelerinde eski hatayı yeniden üreten bir test ekle. Test komutu, gözlenen sonuç ve doğrulanamayan ortamları ayrı belirt.
+Exercise narrow and wide layouts, keyboard navigation, empty, populated and error states. Use disposable data. Add regression tests and report commands, outcomes and unverified platforms.
 
-Varsa `~/.luma-life/tercihlerim.md` dosyasındaki dil ve iş akışı tercihlerini mevcut istekle uyumlu olduğu ölçüde kullan.
+Respect local preferences in `~/.luma-life/preferences.md` or the legacy `tercihlerim.md` when compatible with the current request.
 
-Python projelerinde proje linter'ı yoksa kurulu olduğunda ~/.luma-life/tools/ruff-0.17.8/bin/ruff check --isolated --no-cache --select F821,F811,F823 -- DOSYA ile ad hatalarını kontrol et. Otomatik düzeltme yapma.
+If no project linter exists, use `~/.luma-life/tools/ruff-0.17.8/bin/ruff check --isolated --no-cache --select F821,F811,F823 -- FILE` when installed. Do not auto-fix.
 
-Proje kökünde `python3 ~/.agents/skills/luma-qa-test/scripts/cargo_checks.py scripts/example.py` ile statik kontrol yapıp test önerisi alabilirsin. İsteğe bağlı `test-rules.local.json` dosyasına örneğin `{"example":"example example_api"}` yazabilirsin. Bu dosyayı Git dışında tut.
+Run `python3 ~/.agents/skills/luma-qa-test/scripts/cargo_checks.py scripts/example.py` at the project root for static checks and test suggestions. Optional local mappings such as `{"example":"example example_api"}` belong in untracked `test-rules.local.json`.

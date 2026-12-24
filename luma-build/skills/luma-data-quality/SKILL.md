@@ -1,16 +1,16 @@
 ---
 name: luma-data-quality
-description: CSV veya Excel içe aktarma, kaynak değişimi, veri kalitesi ve yinelenen kayıt kontrolü.
+description: Validate CSV and Excel imports, source changes and duplicate records.
 ---
 
-# luma-data-quality
+# Data Quality
 
-Kaynak sözleşmesinden zorunlu alanları ve satır düzeyini çıkar. Bileşik anahtar için --key tekrarlanır. Benzersizliği bilinmeyen alanı anahtar seçme. Eksik, tekrarlı başlık, satır genişliği, boş zorunlu değer ve mükerrer anahtar hatalarında içe aktarmayı durdur. Sıfır geçerlidir. Formüller için önbellek eksik olabilir. Tarih, birim ve toplamları ayrıca doğrula.
+Derive required fields and row granularity from the source contract. Repeat `--key` for composite keys. Confirm uniqueness before selecting keys. Stop imports on missing or duplicate headers, inconsistent row widths, empty required values or duplicate keys. Zero is valid. Formula caches may be missing. Verify dates, units and totals separately.
 
-Proje kökünde örnek komutu gerçek girdilere uyarla.
+Adapt this example at the project root.
 
 ```sh
-~/.luma-life/bin/luma-suite quality kaynak.xlsx --sheet Sayfa1 --key Kimlik --required Tutar
+~/.luma-life/bin/luma-suite quality source.xlsx --sheet Sheet1 --key ID --required Amount
 ```
 
-Araç yoksa proje içi eşdeğer kontrolü uygula ve doğrulama sınırını belirt.
+If the tool is unavailable, run an equivalent project check and describe its limits.

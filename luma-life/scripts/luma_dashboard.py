@@ -23,7 +23,6 @@ def cmd_dashboard(args: argparse.Namespace) -> int:
     label = luma_life.label
     month = luma_life.validate_month(args.month) if args.month else luma_life.current_month()
     profile = luma_profile.load_profile()
-    use_en = luma_profile.profile_exists() and str(profile.get("language", "tr")).lower() == "en"
     tools = profile.get("ai_tools") or []
     inbox_pending = luma_evolve.list_inbox(status="pending")
     prompts = luma_profile.starter_prompts(profile)
@@ -63,46 +62,44 @@ def cmd_dashboard(args: argparse.Namespace) -> int:
     remaining = cap - active_total
 
     t_copy = {
-        "lang": "en" if use_en else "tr",
-        "title": "Luma Life — Personal Dashboard" if use_en else "Luma Life — Kişisel Pano",
-        "sub": f"Local Summary • {today} • Month: {html.escape(month)}" if use_en else f"Yerel Özet • {today} • Ay: {html.escape(month)}",
-        "theme_btn": "Toggle Theme" if use_en else "Tema Değiştir",
-        "project_label": "Project" if use_en else "Proje",
-        "all": "All" if use_en else "Tümü",
-        "kpi_open": "Open Tasks" if use_en else "Açık Görevler",
-        "kpi_done": "Completed" if use_en else "Tamamlanan Görev",
-        "kpi_notes": "Notes" if use_en else "Kayıtlı Not",
-        "kpi_budget": "Remaining Budget" if use_en else "Kalan Aylık Bütçe",
-        "unlimited": "Unlimited" if use_en else "Limitsiz",
-        "sec_tasks": "Open Tasks" if use_en else "Açık Görevler",
-        "sec_notes": "Recent Notes · Latest 12" if use_en else "Son Notlar · En yeni 12 kayıt",
-        "sec_budget": f"Monthly Budget ({html.escape(month)})" if use_en else f"Aylık Bütçe ({html.escape(month)})",
-        "spent": "Spent" if use_en else "Harcanan",
-        "no_limit": "No limit set" if use_en else "Limit belirlenmedi",
-        "limit_prefix": "Limit" if use_en else "Limit",
-        "no_tasks": "No open tasks. Nice!" if use_en else "Açık görev yok. Harika!",
-        "no_notes": "No saved notes yet." if use_en else "Henüz kayıtlı not yok.",
-        "no_exp": "No expenses recorded this month." if use_en else "Bu ay için harcama kaydı yok.",
-        "due_prefix": "Due" if use_en else "Son",
-        "count_suffix": "visible records. Totals above include all projects." if use_en else "görünür kayıt. Üstteki toplamlar tüm projeleri kapsar.",
-        "sec_profile": "Profile & AI Tools" if use_en else "Profil & AI Araçları",
-        "sec_inbox": f"Upgrade Inbox ({len(inbox_pending)})" if use_en else f"Geliştirme Kutusu ({len(inbox_pending)})",
-        "sec_prompts": "Quick Start Prompts" if use_en else "Hızlı Başlangıç İstemleri",
-        "no_inbox": "No pending proposals." if use_en else "Bekleyen geliştirme önerisi yok.",
-        "no_tools": "No AI clients detected yet." if use_en else "Henüz algılanan AI aracı yok.",
-        "lbl_domain": "Domain" if use_en else "Alan",
-        "lbl_level": "Level" if use_en else "Seviye",
-        "lbl_tone": "Tone" if use_en else "Üslup",
-        "lbl_name": "Name" if use_en else "İsim",
-        "ok_msg": f"[OK] Personal dashboard created:" if use_en else f"[OK] Kişisel pano oluşturuldu:",
+        "lang": "en",
+        "title": "Luma Life — Personal Dashboard",
+        "sub": f"Local Summary • {today} • Month: {html.escape(month)}",
+        "theme_btn": "Toggle Theme",
+        "project_label": "Project",
+        "all": "All",
+        "kpi_open": "Open Tasks",
+        "kpi_done": "Completed",
+        "kpi_notes": "Notes",
+        "kpi_budget": "Remaining Budget",
+        "unlimited": "Unlimited",
+        "sec_tasks": "Open Tasks",
+        "sec_notes": "Recent Notes · Latest 12",
+        "sec_budget": f"Monthly Budget ({html.escape(month)})",
+        "spent": "Spent",
+        "no_limit": "No limit set",
+        "limit_prefix": "Limit",
+        "no_tasks": "No open tasks. Nice!",
+        "no_notes": "No saved notes yet.",
+        "no_exp": "No expenses recorded this month.",
+        "due_prefix": "Due",
+        "count_suffix": "visible records. Totals above include all projects.",
+        "sec_profile": "Profile & AI Tools",
+        "sec_inbox": f"Upgrade Inbox ({len(inbox_pending)})",
+        "sec_prompts": "Quick Start Prompts",
+        "no_inbox": "No pending proposals.",
+        "no_tools": "No AI clients detected yet.",
+        "lbl_domain": "Domain",
+        "lbl_level": "Level",
+        "lbl_tone": "Tone",
+        "lbl_name": "Name",
+        "ok_msg": f"[OK] Personal dashboard created:",
     }
 
     projects = sorted({r["project"] for r in [*open_tasks, *notes] if r["project"]})
     options = "".join(f'<option>{html.escape(name)}</option>' for name in projects)
     priority_names = (
         {"high": "High", "normal": "Normal", "low": "Low"}
-        if use_en
-        else {"high": "Yüksek", "normal": "Normal", "low": "Düşük"}
     )
     task_items = []
     for t in open_tasks:
@@ -319,7 +316,7 @@ def cmd_dashboard(args: argparse.Namespace) -> int:
     document.body.classList.toggle('light');
     localStorage.setItem('luma_theme', document.body.classList.contains('light') ? 'light' : 'dark');
   }}
-  const copiedLabel = {json.dumps("Copied!" if use_en else "Kopyalandı!")};
+  const copiedLabel = {json.dumps("Copied!")};
   document.querySelectorAll('.prompt-item').forEach(el => {{
     const copyPrompt = () => {{
       const text = el.dataset.prompt || '';

@@ -68,7 +68,7 @@ def iter_files(root: Path, recursive: bool) -> list[Path]:
 def cmd_scan(args: argparse.Namespace) -> int:
     target = Path(args.path).expanduser().resolve()
     if not target.is_dir():
-        print(f"[ERR] Klasör bulunamadı: {target}", file=sys.stderr)
+        print(f"[ERR] Folder not found: {target}", file=sys.stderr)
         return 2
 
     files = iter_files(target, recursive=args.recursive)
@@ -89,16 +89,16 @@ def cmd_scan(args: argparse.Namespace) -> int:
 
     sized_files.sort(key=lambda item: item[0], reverse=True)
 
-    print(f"# Klasör Analizi: {target}")
-    print(f"- Toplam dosya : {len(sized_files)}")
-    print(f"- Toplam boyut : {human_size(total_size)}")
+    print(f"# Folder Analysis: {target}")
+    print(f"- Total files : {len(sized_files)}")
+    print(f"- Total size : {human_size(total_size)}")
     if by_cat:
-        print("\n## Kategori Dağılımı")
+        print("\n## Categories")
         for cat, (cnt, sz) in sorted(by_cat.items(), key=lambda kv: kv[1][1], reverse=True):
-            print(f"- {cat}: {cnt} dosya ({human_size(sz)})")
+            print(f"- {cat}: {cnt} files ({human_size(sz)})")
 
     if sized_files:
-        print("\n## En Büyük Dosyalar (İlk 10)")
+        print("\n## Largest Files (Top 10)")
         for sz, path in sized_files[:10]:
             rel = path.relative_to(target)
             print(f"- {human_size(sz):>9}  {rel}")
@@ -108,7 +108,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
 def cmd_duplicates(args: argparse.Namespace) -> int:
     target = Path(args.path).expanduser().resolve()
     if not target.is_dir():
-        print(f"[ERR] Klasör bulunamadı: {target}", file=sys.stderr)
+        print(f"[ERR] Folder not found: {target}", file=sys.stderr)
         return 2
 
     files = iter_files(target, recursive=args.recursive)
@@ -139,15 +139,15 @@ def cmd_duplicates(args: argparse.Namespace) -> int:
     groups.sort(key=lambda item: item[0] * (len(item[1]) - 1), reverse=True)
 
     if not groups:
-        print(f"[OK] Kopya dosya bulunamadı: {target}")
+        print(f"[OK] No duplicate files found: {target}")
         return 0
 
     reclaimable = sum(sz * (len(paths) - 1) for sz, paths in groups)
-    print(f"# Kopya Dosya Raporu: {target}")
-    print(f"- Kopya grup sayısı     : {len(groups)}")
-    print(f"- Kazanılabilir alan    : {human_size(reclaimable)}")
+    print(f"# Duplicate Files: {target}")
+    print(f"- Duplicate groups     : {len(groups)}")
+    print(f"- Recoverable space    : {human_size(reclaimable)}")
     for idx, (sz, paths) in enumerate(groups, start=1):
-        print(f"\nGrup #{idx} ({human_size(sz)} x {len(paths)}):")
+        print(f"\nGroup #{idx} ({human_size(sz)} x {len(paths)}):")
         for p in paths:
             print(f"  - {p.relative_to(target)}")
     return 0
@@ -170,22 +170,22 @@ def unique_destination(dest_dir: Path, filename: str) -> Path:
 def cmd_plan(args: argparse.Namespace) -> int:
     target = Path(args.path).expanduser().resolve()
     if not target.is_dir():
-        print(f"[ERR] Klasör bulunamadı: {target}", file=sys.stderr)
+        print(f"[ERR] Folder not found: {target}", file=sys.stderr)
         return 2
 
     files = sorted(iter_files(target, recursive=False))
     if not files:
-        print(f"[OK] Düzenlenecek üst düzey dosya yok: {target}")
+        print(f"[OK] No top-level files to organize: {target}")
         return 0
 
     for category in {classify(src) for src in files}:
         folder = target / category
         if folder.is_symlink() or (folder.exists() and not folder.is_dir()):
-            print(f"[ERR] Uygun olmayan hedef klasör: {folder}", file=sys.stderr)
+            print(f"[ERR] Invalid destination folder: {folder}", file=sys.stderr)
             return 2
 
-    mode = "UYGULAMA" if args.apply else "ÖNİZLEME (dry-run)"
-    print(f"# Düzenleme Planı [{mode}]: {target}")
+    mode = "APPLY" if args.apply else "PREVIEW (dry-run)"
+    print(f"# Organization Plan [{mode}]: {target}")
     moved = 0
     for src in files:
         cat = classify(src)
@@ -198,29 +198,29 @@ def cmd_plan(args: argparse.Namespace) -> int:
             moved += 1
 
     if args.apply:
-        print(f"\n[OK] {moved} dosya kategori klasörlerine taşındı (hiçbir dosya silinmedi).")
+        print(f"\n[OK] {moved} files moved to category folders. No files were deleted.")
     else:
-        print("\nNot: Hiçbir dosya taşınmadı. Uygulamak için '--apply' ekleyin.")
+        print("\nNo files moved. Add '--apply' to move them.")
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="luma-files", description="Luma Desk güvenli dosya analiz ve düzenleme aracı")
+    parser = argparse.ArgumentParser(prog="luma-files", description="Luma Desk file analysis and organization")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_scan = sub.add_parser("scan", help="Klasör ve boyut dağılımını analiz et")
-    p_scan.add_argument("path", help="İncelenecek klasör yolu")
-    p_scan.add_argument("-r", "--recursive", action="store_true", help="Alt klasörleri de tara")
+    p_scan = sub.add_parser("scan", help="Analyze folder contents and sizes")
+    p_scan.add_argument("path", help="Folder to inspect")
+    p_scan.add_argument("-r", "--recursive", action="store_true", help="Include subfolders")
     p_scan.set_defaults(func=cmd_scan)
 
-    p_dup = sub.add_parser("duplicates", help="Birebir kopya dosyaları SHA-256 ile bul")
-    p_dup.add_argument("path", help="İncelenecek klasör yolu")
-    p_dup.add_argument("-r", "--recursive", action="store_true", help="Alt klasörleri de tara")
+    p_dup = sub.add_parser("duplicates", help="Find exact duplicates using SHA-256")
+    p_dup.add_argument("path", help="Folder to inspect")
+    p_dup.add_argument("-r", "--recursive", action="store_true", help="Include subfolders")
     p_dup.set_defaults(func=cmd_duplicates)
 
-    p_plan = sub.add_parser("plan", help="Üst düzey dosyalar için kategori düzenleme planı oluştur")
-    p_plan.add_argument("path", help="Düzenlenecek klasör yolu")
-    p_plan.add_argument("--apply", action="store_true", help="Önizleme yerine dosyaları kategori klasörlerine taşı")
+    p_plan = sub.add_parser("plan", help="Plan categories for top-level files")
+    p_plan.add_argument("path", help="Folder to organize")
+    p_plan.add_argument("--apply", action="store_true", help="Move files into category folders")
     p_plan.set_defaults(func=cmd_plan)
 
     return parser

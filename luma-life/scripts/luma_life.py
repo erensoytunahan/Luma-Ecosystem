@@ -77,13 +77,13 @@ def get_setting(conn: sqlite3.Connection, key: str, default: str) -> str:
 
 def validate_amount(value: float, allow_zero: bool = False) -> float:
     if not math.isfinite(value):
-        raise ValueError("Tutar geçerli bir sayı olmalıdır.")
+        raise ValueError("Enter a valid amount.")
     if allow_zero:
         if value < 0:
-            raise ValueError("Tutar negatif olamaz.")
+            raise ValueError("Amount cannot be negative.")
     else:
         if value <= 0:
-            raise ValueError("Tutar 0'dan büyük olmalıdır.")
+            raise ValueError("Amount must be positive.")
     return float(value)
 
 
@@ -93,13 +93,13 @@ def validate_date(value: str) -> str:
     try:
         dt.date.fromisoformat(value)
     except ValueError as exc:
-        raise ValueError("Tarih YYYY-AA-GG biçiminde olmalıdır (ör. 2026-12-20).") from exc
+        raise ValueError("Use YYYY-MM-DD for dates (e.g. 2026-12-20).") from exc
     return value
 
 
 def validate_month(value: str) -> str:
     if not MONTH_RE.match(value):
-        raise ValueError("Ay YYYY-AA biçiminde olmalıdır (ör. 2026-12).")
+        raise ValueError("Use YYYY-MM for months (e.g. 2026-12).")
     return value
 
 
@@ -110,12 +110,12 @@ def core_panel() -> str:
     try:
         data = json.loads(path.read_text())
         alerts = "".join(f"<li>{html.escape(str(a))}</li>" for a in data["alerts"])
-        details = html.escape(f"Kontrol {data['time']} · Model {data['model']} · Yedek {data['backup']}")
+        details = html.escape(f"Checked {data['time']} · Model {data['model']} · Backup {data['backup']}")
         return (f'<section class="card"><h2>Luma Core</h2><div>{details}</div>'
-                f'<details open><summary>Bildirimler ({len(data["alerts"])})</summary>'
+                f'<details open><summary>Notifications ({len(data["alerts"])})</summary>'
                 f'<ul>{alerts}</ul></details></section>')
     except (OSError, ValueError, KeyError, TypeError):
-        return '<p>Core durum kaydı okunamadı.</p>'
+        return '<p>Could not read Core status.</p>'
 
 
 def cmd_brief(args: argparse.Namespace) -> int:
@@ -155,29 +155,29 @@ def cmd_brief(args: argparse.Namespace) -> int:
         (month,),
     ).fetchall()
 
-    print(f"# Luma Günlük Özet — {today}")
+    print(f"# Luma Daily Brief — {today}")
     print("")
-    print(f"## Açık Görevler ({total_open})")
+    print(f"## Open Tasks ({total_open})")
     if not open_tasks:
-        print("- Açık görev yok.")
+        print("- No open tasks.")
     else:
         for row in open_tasks:
-            due = f" (son: {row['due_date']})" if row["due_date"] else ""
+            due = f" (due: {row['due_date']})" if row["due_date"] else ""
             prio = f"[{row['priority']}] " if row["priority"] != "normal" else ""
             print(f"- #{row['id']} {prio}{label(row)}{row['title']}{due}")
         if total_open > len(open_tasks):
-            print(f"- ... ve +{total_open - len(open_tasks)} görev daha")
+            print(f"- ... plus{total_open - len(open_tasks)} more tasks")
 
     print("")
-    print(f"## Son Notlar ({len(recent_notes)})")
+    print(f"## Recent Notes ({len(recent_notes)})")
     if not recent_notes:
-        print("- Kayıtlı not yok.")
+        print("- No saved notes.")
     else:
         for row in recent_notes:
             print(f"- #{row['id']} [{row['tag']}] {label(row)}{row['title']}")
 
     print("")
-    print(f"## Bütçe Özeti ({month})")
+    print(f"## Budget Summary ({month})")
     active_total = 0.0
     active_count = 0
     other_totals: list[tuple[str, float, int]] = []
@@ -188,14 +188,14 @@ def cmd_brief(args: argparse.Namespace) -> int:
         else:
             other_totals.append((str(row["currency"]), float(row["total"]), int(row["cnt"])))
 
-    print(f"- Harcanan ({currency}) : {active_total:.2f} {currency} ({active_count} kayıt)")
+    print(f"- Spent ({currency}) : {active_total:.2f} {currency} ({active_count} records)")
     if cap:
-        print(f"- Aylık limit        : {cap:.2f} {currency}")
-        print(f"- Kalan              : {cap - active_total:.2f} {currency}")
+        print(f"- Monthly limit        : {cap:.2f} {currency}")
+        print(f"- Remaining              : {cap - active_total:.2f} {currency}")
     else:
-        print("- Aylık limit belirlenmedi.")
+        print("- No monthly limit set.")
     for cur_code, total_val, cnt_val in other_totals:
-        print(f"- Diğer ({cur_code})       : {total_val:.2f} {cur_code} ({cnt_val} kayıt)")
+        print(f"- Other ({cur_code})       : {total_val:.2f} {cur_code} ({cnt_val} records)")
     conn.close()
     return 0
 
@@ -207,7 +207,7 @@ def label(row: sqlite3.Row) -> str:
 def cmd_project(args: argparse.Namespace) -> int:
     name = args.name.strip()
     if not name:
-        raise ValueError("Proje adı boş olamaz.")
+        raise ValueError("Project name cannot be empty.")
     conn = get_conn()
     tasks = conn.execute(
         """SELECT * FROM tasks WHERE project = ? ORDER BY done,
@@ -220,7 +220,7 @@ def cmd_project(args: argparse.Namespace) -> int:
     conn.close()
     print(f"# {name}")
     if not tasks and not notes:
-        print("Bu proje için kayıt bulunamadı.")
+        print("No records for this project.")
         return 0
     for task in tasks:
         mark = "x" if task["done"] else " "
@@ -238,25 +238,25 @@ def cmd_task(args: argparse.Namespace) -> int:
         due = validate_date(args.due or "")
         title = args.title.strip()
         if not title:
-            raise ValueError("Görev başlığı boş olamaz.")
+            raise ValueError("Task title cannot be empty.")
         prio = args.priority if args.priority in VALID_PRIORITIES else "normal"
         cur = conn.execute(
             "INSERT INTO tasks (title, due_date, priority, created_at, project) VALUES (?, ?, ?, ?, ?)",
             (title, due, prio, now_iso(), args.project.strip()),
         )
         conn.commit()
-        print(f"[OK] Görev eklendi (#{cur.lastrowid}): {title}")
+        print(f"[OK] Task added (#{cur.lastrowid}): {title}")
     elif action == "list":
         if args.all:
             rows = conn.execute("SELECT * FROM tasks ORDER BY done ASC, id ASC").fetchall()
         else:
             rows = conn.execute("SELECT * FROM tasks WHERE done = 0 ORDER BY id ASC").fetchall()
         if not rows:
-            print("Görev bulunamadı.")
+            print("Task not found.")
         else:
             for r in rows:
                 mark = "x" if r["done"] else " "
-                due = f" | son: {r['due_date']}" if r["due_date"] else ""
+                due = f" | due: {r['due_date']}" if r["due_date"] else ""
                 print(f"[{mark}] #{r['id']} ({r['priority']}) {label(r)}{r['title']}{due}")
     elif action == "done":
         cur = conn.execute(
@@ -265,18 +265,18 @@ def cmd_task(args: argparse.Namespace) -> int:
         )
         conn.commit()
         if cur.rowcount == 0:
-            print(f"[WARN] Görev bulunamadı: #{args.id}", file=sys.stderr)
+            print(f"[WARN] Task not found: #{args.id}", file=sys.stderr)
             conn.close()
             return 1
-        print(f"[OK] Görev tamamlandı: #{args.id}")
+        print(f"[OK] Task completed: #{args.id}")
     elif action == "remove":
         cur = conn.execute("DELETE FROM tasks WHERE id = ?", (args.id,))
         conn.commit()
         if cur.rowcount == 0:
-            print(f"[WARN] Görev bulunamadı: #{args.id}", file=sys.stderr)
+            print(f"[WARN] Task not found: #{args.id}", file=sys.stderr)
             conn.close()
             return 1
-        print(f"[OK] Görev silindi: #{args.id}")
+        print(f"[OK] Task deleted: #{args.id}")
 
     conn.close()
     return 0
@@ -289,13 +289,13 @@ def cmd_note(args: argparse.Namespace) -> int:
     if action == "add":
         title = args.title.strip()
         if not title:
-            raise ValueError("Not başlığı boş olamaz.")
+            raise ValueError("Note title cannot be empty.")
         cur = conn.execute(
             "INSERT INTO notes (title, body, tag, created_at, project) VALUES (?, ?, ?, ?, ?)",
-            (title, args.body or "", args.tag or "genel", now_iso(), args.project.strip()),
+            (title, args.body or "", args.tag or "general", now_iso(), args.project.strip()),
         )
         conn.commit()
-        print(f"[OK] Not kaydedildi (#{cur.lastrowid}): {title}")
+        print(f"[OK] Note saved (#{cur.lastrowid}): {title}")
     elif action == "list":
         if args.tag:
             rows = conn.execute(
@@ -304,7 +304,7 @@ def cmd_note(args: argparse.Namespace) -> int:
         else:
             rows = conn.execute("SELECT * FROM notes ORDER BY id DESC").fetchall()
         if not rows:
-            print("Not bulunamadı.")
+            print("Note not found.")
         else:
             for r in rows:
                 body_preview = f" — {r['body']}" if r["body"] else ""
@@ -316,7 +316,7 @@ def cmd_note(args: argparse.Namespace) -> int:
             (pattern, pattern, pattern),
         ).fetchall()
         if not rows:
-            print(f"'{args.query}' ile eşleşen not bulunamadı.")
+            print(f"'{args.query}' matched no notes.")
         else:
             for r in rows:
                 body_preview = f" — {r['body']}" if r["body"] else ""
@@ -325,10 +325,10 @@ def cmd_note(args: argparse.Namespace) -> int:
         cur = conn.execute("DELETE FROM notes WHERE id = ?", (args.id,))
         conn.commit()
         if cur.rowcount == 0:
-            print(f"[WARN] Not bulunamadı: #{args.id}", file=sys.stderr)
+            print(f"[WARN] Note not found: #{args.id}", file=sys.stderr)
             conn.close()
             return 1
-        print(f"[OK] Not silindi: #{args.id}")
+        print(f"[OK] Note deleted: #{args.id}")
 
     conn.close()
     return 0
@@ -348,7 +348,7 @@ def cmd_budget(args: argparse.Namespace) -> int:
             (month, amount, rec_currency, args.category.strip(), args.note or "", now_iso()),
         )
         conn.commit()
-        print(f"[OK] Harcama eklendi (#{cur.lastrowid}): {amount:.2f} {rec_currency} ({args.category})")
+        print(f"[OK] Expense added (#{cur.lastrowid}): {amount:.2f} {rec_currency} ({args.category})")
     elif action == "cap":
         amount = validate_amount(args.amount, allow_zero=True)
         conn.execute(
@@ -362,7 +362,7 @@ def cmd_budget(args: argparse.Namespace) -> int:
                 (active_currency,),
             )
         conn.commit()
-        print(f"[OK] Aylık limit güncellendi: {amount:.2f} {active_currency}")
+        print(f"[OK] Monthly limit updated: {amount:.2f} {active_currency}")
     elif action == "status":
         month = validate_month(args.month) if args.month else current_month()
         cap = float(get_setting(conn, "monthly_cap", str(DEFAULT_MONTHLY_CAP)))
@@ -377,15 +377,15 @@ def cmd_budget(args: argparse.Namespace) -> int:
             (month,),
         ).fetchall()
         active_total = sum(float(r["subtotal"]) for r in rows if r["currency"] == active_currency)
-        print(f"Bütçe Durumu ({month})")
-        print(f"- Toplam harcama ({active_currency}) : {active_total:.2f} {active_currency}")
+        print(f"Budget Status ({month})")
+        print(f"- Total spending ({active_currency}) : {active_total:.2f} {active_currency}")
         if cap:
-            print(f"- Aylık limit          : {cap:.2f} {active_currency}")
-            print(f"- Kalan                : {cap - active_total:.2f} {active_currency}")
+            print(f"- Monthly limit          : {cap:.2f} {active_currency}")
+            print(f"- Remaining                : {cap - active_total:.2f} {active_currency}")
         else:
-            print("- Aylık limit belirlenmedi.")
+            print("- No monthly limit set.")
         if rows:
-            print("- Kategori dağılımı:")
+            print("- By category:")
             for r in rows:
                 print(f"  * {r['category']} ({r['currency']}): {float(r['subtotal']):.2f} {r['currency']}")
 
@@ -412,7 +412,7 @@ def cmd_init(args: argparse.Namespace) -> int:
         print("Luma Profile Setup (press Enter to keep default)")
         name = args.name if args.name is not None else input("Name [optional]: ").strip()
         default_lang = args.lang or luma_profile.detect_system_language()
-        lang = input(f"Language (tr/en) [{default_lang}]: ").strip() or default_lang
+        lang = input(f"Assistant language (en/tr) [{default_lang}]: ").strip() or default_lang
         level = args.level or (input("Skill level (beginner/learner/pro) [beginner]: ").strip() or "beginner")
         domain = args.domain or (input("Domain (e.g. general, software, game-dev, biochemistry, journalism) [general]: ").strip() or "general")
         tone = args.tone or (input("Tone (plain/concise/detailed) [plain]: ").strip() or "plain")
@@ -990,8 +990,8 @@ def cmd_doctor(_args: argparse.Namespace) -> int:
     notes_cnt = conn.execute("SELECT COUNT(*) FROM notes").fetchone()[0]
     exp_cnt = conn.execute("SELECT COUNT(*) FROM expenses").fetchone()[0]
     conn.close()
-    print(f"[OK] Luma Life veritabanı hazır: {db_path()}")
-    print(f"     Görevler: {tasks_cnt} | Notlar: {notes_cnt} | Harcamalar: {exp_cnt}")
+    print(f"[OK] Luma Life database ready: {db_path()}")
+    print(f"     Tasks: {tasks_cnt} | Notes: {notes_cnt} | Expenses: {exp_cnt}")
     return 0
 
 
@@ -1022,38 +1022,38 @@ def cmd_weekly(args: argparse.Namespace) -> int:
     conn.close()
 
     lines = [
-        f"# Luma Haftalık Değerlendirme — {iso_year}-W{iso_week:02d} ({today.isoformat()})",
+        f"# Luma Weekly Review — {iso_year}-W{iso_week:02d} ({today.isoformat()})",
         "",
-        f"## Son 7 Günde Tamamlananlar ({len(completed)})",
+        f"## Completed in the Last 7 Days ({len(completed)})",
     ]
     if not completed:
-        lines.append("- Son 7 günde tamamlanan görev yok.")
+        lines.append("- No tasks completed in the last 7 days.")
     else:
         for r in completed:
             lines.append(f"- #{r['id']} {label(r)}{r['title']}")
 
-    lines.extend(["", f"## Geciken Görevler ({len(overdue)})"])
+    lines.extend(["", f"## Overdue Tasks ({len(overdue)})"])
     if not overdue:
-        lines.append("- Geciken görev yok.")
+        lines.append("- No overdue tasks.")
     else:
         for r in overdue:
-            lines.append(f"- #{r['id']} [{r['priority']}] {label(r)}{r['title']} (son: {r['due_date']})")
+            lines.append(f"- #{r['id']} [{r['priority']}] {label(r)}{r['title']} (due: {r['due_date']})")
 
-    lines.extend(["", "## Önümüzdeki Öncelikler"])
+    lines.extend(["", "## Next Priorities"])
     if not upcoming:
-        lines.append("- Açık görev yok.")
+        lines.append("- No open tasks.")
     else:
         for r in upcoming:
-            due = f" (son: {r['due_date']})" if r["due_date"] else ""
+            due = f" (due: {r['due_date']})" if r["due_date"] else ""
             lines.append(f"- #{r['id']} [{r['priority']}] {label(r)}{r['title']}{due}")
 
-    lines.extend(["", f"## Aylık Harcama Özeti ({month})"])
+    lines.extend(["", f"## Monthly Spending Summary ({month})"])
     active_total = sum(float(r["total"]) for r in exp_rows if r["currency"] == currency)
     limit = f" / {cap:.2f}" if cap else ""
-    lines.append(f"- Harcanan ({currency}): {active_total:.2f}{limit} {currency}")
+    lines.append(f"- Spent ({currency}): {active_total:.2f}{limit} {currency}")
     for r in exp_rows:
         if r["currency"] != currency:
-            lines.append(f"- Diğer ({r['currency']}): {float(r['total']):.2f} {r['currency']}")
+            lines.append(f"- Other ({r['currency']}): {float(r['total']):.2f} {r['currency']}")
 
     report_text = "\n".join(lines) + "\n"
     print(report_text, end="")
@@ -1063,7 +1063,7 @@ def cmd_weekly(args: argparse.Namespace) -> int:
         rep_dir.mkdir(parents=True, exist_ok=True)
         out_path = rep_dir / f"weekly-{iso_year}-W{iso_week:02d}.md"
         out_path.write_text(report_text, encoding="utf-8")
-        print(f"\n[OK] Rapor kaydedildi: {out_path}")
+        print(f"\n[OK] Report saved: {out_path}")
     return 0
 
 
@@ -1081,15 +1081,15 @@ def cmd_export(args: argparse.Namespace) -> int:
     if args.format == "json":
         content = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
     else:
-        lines = [f"# Luma Life Yedeği ({payload['exported_at']})", "", "## Görevler"]
+        lines = [f"# Luma Life Backup ({payload['exported_at']})", "", "## Tasks"]
         for t in payload["tasks"]:
             mark = "x" if t["done"] else " "
             lines.append(f"- [{mark}] #{t['id']} ({t['priority']}) {label(t)}{t['title']}")
-        lines.extend(["", "## Notlar"])
+        lines.extend(["", "## Notes"])
         for n in payload["notes"]:
             body = f" — {n['body']}" if n["body"] else ""
             lines.append(f"- #{n['id']} [{n['tag']}] {label(n)}{n['title']}{body}")
-        lines.extend(["", "## Harcamalar"])
+        lines.extend(["", "## Expenses"])
         for e in payload["expenses"]:
             lines.append(f"- {e['month']} | {e['category']}: {float(e['amount']):.2f} {e['currency']} ({e['note']})")
         content = "\n".join(lines) + "\n"
@@ -1098,14 +1098,14 @@ def cmd_export(args: argparse.Namespace) -> int:
         out_path = Path(args.output).expanduser()
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(content, encoding="utf-8")
-        print(f"[OK] Yedek dışa aktarıldı: {out_path}")
+        print(f"[OK] Backup exported: {out_path}")
     else:
         print(content, end="")
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="luma-life", description="Luma Life kişisel asistan CLI")
+    parser = argparse.ArgumentParser(prog="luma-life", description="Luma Life personal assistant CLI")
     parser.add_argument("--origin", action="store_true", help=argparse.SUPPRESS)
     sub = parser.add_subparsers(dest="command", required=False)
 
@@ -1158,66 +1158,66 @@ def build_parser() -> argparse.ArgumentParser:
     ev_rv.add_argument("--json", action="store_true")
     p_ev.set_defaults(func=cmd_evolve)
 
-    p_brief = sub.add_parser("brief", help="Günlük özet çıkar")
-    p_brief.add_argument("--month", help="Bütçe ayı (YYYY-MM)")
+    p_brief = sub.add_parser("brief", help="Show a daily brief")
+    p_brief.add_argument("--month", help="Budget month (YYYY-MM)")
     p_brief.set_defaults(func=cmd_brief)
 
-    p_project = sub.add_parser("project", help="Proje görevleri ve son beş not")
+    p_project = sub.add_parser("project", help="Show project tasks and the five latest notes")
     p_project.add_argument("name")
     p_project.set_defaults(func=cmd_project)
 
-    p_task = sub.add_parser("task", help="Görev yönetimi")
+    p_task = sub.add_parser("task", help="Manage tasks")
     t_sub = p_task.add_subparsers(dest="task_action", required=True)
-    t_add = t_sub.add_parser("add", help="Yeni görev ekle")
-    t_add.add_argument("--project", default="", help="Proje adı")
-    t_add.add_argument("title", help="Görev başlığı")
-    t_add.add_argument("--due", default="", help="Son tarih (YYYY-MM-DD)")
+    t_add = t_sub.add_parser("add", help="Add a task")
+    t_add.add_argument("--project", default="", help="Project name")
+    t_add.add_argument("title", help="Task title")
+    t_add.add_argument("--due", default="", help="Due date (YYYY-MM-DD)")
     t_add.add_argument("--priority", choices=VALID_PRIORITIES, default="normal")
-    t_list = t_sub.add_parser("list", help="Görevleri listele")
-    t_list.add_argument("--all", action="store_true", help="Tamamlananları da göster")
-    t_done = t_sub.add_parser("done", help="Görevi tamamla")
+    t_list = t_sub.add_parser("list", help="List tasks")
+    t_list.add_argument("--all", action="store_true", help="Include completed tasks")
+    t_done = t_sub.add_parser("done", help="Complete a task")
     t_done.add_argument("id", type=int)
-    t_rm = t_sub.add_parser("remove", help="Görevi sil")
+    t_rm = t_sub.add_parser("remove", help="Delete a task")
     t_rm.add_argument("id", type=int)
     p_task.set_defaults(func=cmd_task)
 
-    p_note = sub.add_parser("note", help="Kişisel notlar")
+    p_note = sub.add_parser("note", help="Manage notes")
     n_sub = p_note.add_subparsers(dest="note_action", required=True)
-    n_add = n_sub.add_parser("add", help="Yeni not ekle")
-    n_add.add_argument("--project", default="", help="Proje adı")
-    n_add.add_argument("title", help="Not başlığı")
-    n_add.add_argument("--body", default="", help="Not içeriği")
-    n_add.add_argument("--tag", default="genel", help="Etiket")
-    n_list = n_sub.add_parser("list", help="Notları listele")
-    n_list.add_argument("--tag", default="", help="Etikete göre filtrele")
-    n_search = n_sub.add_parser("search", help="Notlarda ara")
-    n_search.add_argument("query", help="Arama metni")
-    n_rm = n_sub.add_parser("remove", help="Not sil")
+    n_add = n_sub.add_parser("add", help="Add a note")
+    n_add.add_argument("--project", default="", help="Project name")
+    n_add.add_argument("title", help="Note title")
+    n_add.add_argument("--body", default="", help="Note content")
+    n_add.add_argument("--tag", default="general", help="Tag")
+    n_list = n_sub.add_parser("list", help="List notes")
+    n_list.add_argument("--tag", default="", help="Filter by tag")
+    n_search = n_sub.add_parser("search", help="Search notes")
+    n_search.add_argument("query", help="Search text")
+    n_rm = n_sub.add_parser("remove", help="Delete a note")
     n_rm.add_argument("id", type=int)
     p_note.set_defaults(func=cmd_note)
 
-    p_budget = sub.add_parser("budget", help="Basit aylık harcama takibi")
+    p_budget = sub.add_parser("budget", help="Track monthly spending")
     b_sub = p_budget.add_subparsers(dest="budget_action", required=True)
-    b_status = b_sub.add_parser("status", help="Aylık bütçe durumu")
-    b_status.add_argument("--month", help="Ay (YYYY-MM)")
-    b_add = b_sub.add_parser("add", help="Harcama ekle")
+    b_status = b_sub.add_parser("status", help="Monthly budget status")
+    b_status.add_argument("--month", help="Month (YYYY-MM)")
+    b_add = b_sub.add_parser("add", help="Add an expense")
     b_add.add_argument("--amount", type=float, required=True)
     b_add.add_argument("--category", required=True)
     b_add.add_argument("--note", default="")
-    b_add.add_argument("--month", help="Ay (YYYY-MM)")
-    b_add.add_argument("--currency", default="", help="Para birimi (boşsa aktif birim)")
-    b_cap = b_sub.add_parser("cap", help="Aylık limit ayarla")
+    b_add.add_argument("--month", help="Month (YYYY-MM)")
+    b_add.add_argument("--currency", default="", help="Currency (defaults to the active currency)")
+    b_cap = b_sub.add_parser("cap", help="Set a monthly limit")
     b_cap.add_argument("--amount", type=float, required=True)
-    b_cap.add_argument("--currency", default="", help="Para birimi (ör. TRY, USD, EUR)")
+    b_cap.add_argument("--currency", default="", help="Currency (e.g. USD, EUR, TRY)")
     p_budget.set_defaults(func=cmd_budget)
 
-    p_weekly = sub.add_parser("weekly", help="Haftalık değerlendirme raporu çıkar")
-    p_weekly.add_argument("--save", action="store_true", help="Raporu ~/.luma-life/reports/ altına kaydet")
+    p_weekly = sub.add_parser("weekly", help="Generate a weekly review")
+    p_weekly.add_argument("--save", action="store_true", help="Save the report to ~/.luma-life/reports/")
     p_weekly.set_defaults(func=cmd_weekly)
 
-    p_export = sub.add_parser("export", help="Görev, not ve harcamaları dışa aktar")
+    p_export = sub.add_parser("export", help="Export tasks, notes and expenses")
     p_export.add_argument("--format", choices=("md", "json"), default="md")
-    p_export.add_argument("--output", default="", help="Kaydedilecek dosya yolu (boşsa ekrana yazar)")
+    p_export.add_argument("--output", default="", help="Output file (defaults to standard output)")
     p_export.set_defaults(func=cmd_export)
 
     p_backup = sub.add_parser("backup", help="Create a full local ZIP backup (db, profile, custom upgrades)")
@@ -1351,13 +1351,13 @@ def build_parser() -> argparse.ArgumentParser:
     pl_ex.add_argument("--output", default="")
     p_plan.set_defaults(func=cmd_plan)
 
-    p_dash = sub.add_parser("dashboard", help="Yerel HTML kişisel özet panosunu oluştur ve tarayıcıda aç")
-    p_dash.add_argument("--month", help="Bütçe ayı (YYYY-MM)")
-    p_dash.add_argument("--output", default="", help="Özel HTML çıktı yolu (varsayılan ~/.luma-life/dashboard.html)")
-    p_dash.add_argument("--no-open", action="store_true", help="Tarayıcıda otomatik açma")
+    p_dash = sub.add_parser("dashboard", help="Generate and open the local HTML dashboard")
+    p_dash.add_argument("--month", help="Budget month (YYYY-MM)")
+    p_dash.add_argument("--output", default="", help="HTML output path (default ~/.luma-life/dashboard.html)")
+    p_dash.add_argument("--no-open", action="store_true", help="Do not open a browser")
     p_dash.set_defaults(func=cmd_dashboard)
 
-    p_doc = sub.add_parser("doctor", help="Yerel depolama sağlık kontrolü")
+    p_doc = sub.add_parser("doctor", help="Check local storage")
     p_doc.set_defaults(func=cmd_doctor)
 
     p_fr = sub.add_parser("friction", help="Closed-loop friction tracking across sessions")

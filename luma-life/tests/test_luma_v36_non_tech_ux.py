@@ -34,12 +34,13 @@ SAMPLE_PROSE = (
 
 class TestLumaNonTechUX(unittest.TestCase):
     def test_launchers_exist_and_valid(self) -> None:
-        mac_cmd = ROOT_DIR / "Luma-Baslat.command"
-        win_bat = ROOT_DIR / "Luma-Baslat.bat"
+        mac_cmd = ROOT_DIR / "Luma-Start.command"
+        win_bat = ROOT_DIR / "Luma-Start.bat"
         self.assertTrue(mac_cmd.is_file())
-        self.assertTrue(os.access(mac_cmd, os.X_OK))
-        res = subprocess.run(["bash", "-n", str(mac_cmd)], capture_output=True, text=True, check=False)
-        self.assertEqual(res.returncode, 0, res.stderr)
+        if os.name != "nt":
+            self.assertTrue(os.access(mac_cmd, os.X_OK))
+            res = subprocess.run(["bash", "-n", str(mac_cmd)], capture_output=True, text=True, check=False)
+            self.assertEqual(res.returncode, 0, res.stderr)
 
         self.assertTrue(win_bat.is_file())
         self.assertIn("luma_life.py app", win_bat.read_text(encoding="utf-8"))
@@ -52,13 +53,14 @@ class TestLumaNonTechUX(unittest.TestCase):
         self.assertTrue(claude_md.is_file())
         self.assertIn("@AGENTS.md", claude_md.read_text(encoding="utf-8"))
 
-        mac_inst = ROOT_DIR / "Luma-Kur.command"
+        mac_inst = ROOT_DIR / "Luma-Install.command"
         self.assertTrue(mac_inst.is_file())
-        self.assertTrue(os.access(mac_inst, os.X_OK))
-        res_inst = subprocess.run(["bash", "-n", str(mac_inst)], capture_output=True, text=True, check=False)
-        self.assertEqual(res_inst.returncode, 0, res_inst.stderr)
+        if os.name != "nt":
+            self.assertTrue(os.access(mac_inst, os.X_OK))
+            res_inst = subprocess.run(["bash", "-n", str(mac_inst)], capture_output=True, text=True, check=False)
+            self.assertEqual(res_inst.returncode, 0, res_inst.stderr)
 
-        win_inst = ROOT_DIR / "Luma-Kur.bat"
+        win_inst = ROOT_DIR / "Luma-Install.bat"
         self.assertTrue(win_inst.is_file())
         self.assertIn("install.ps1", win_inst.read_text(encoding="utf-8"))
 
@@ -66,7 +68,7 @@ class TestLumaNonTechUX(unittest.TestCase):
         html = luma_ui.render_app_html("tok123")
         self.assertIn('id="writing-voice-card"', html)
         self.assertIn('id="quick-prompts-card"', html)
-        self.assertIn("renderUxI18n", html)
+        self.assertIn("renderLabels", html)
         self.assertIn("Quick Task Cards", html)
         self.assertIn("Writing & Voice", html)
         self.assertNotIn(".innerHTML", html)

@@ -23,7 +23,7 @@ def changed():
 def main(paths):
     root = Path.cwd()
     if not Path("tests").is_dir():
-        sys.exit("tests klasörünün bulunduğu proje kökünde çalıştır.")
+        sys.exit("Run at the project root containing the tests directory.")
     tests = {p.stem[5:]: p for p in Path("tests").glob("test_*")
              if p.suffix in (".py", ".cjs")}
     selected = set()
@@ -32,7 +32,7 @@ def main(paths):
     for name in sorted(set(paths or changed())):
         p = Path(name)
         if p.is_absolute() or not p.resolve().is_relative_to(root):
-            sys.exit("Proje dışı yol kabul edilmez.")
+            sys.exit("Paths outside the project are not allowed.")
         if p.parent not in (Path("."), Path("static"), Path("tests"), Path("scripts")):
             continue
         if p.suffix not in (".py", ".js", ".cjs", ".css", ".html"):
@@ -50,28 +50,28 @@ def main(paths):
             elif match:
                 selected.update(RULES[match].split())
             else:
-                print("Elle test seç:", p)
+                print("Select a test manually:", p)
         if not p.is_file():
-            print("Dosya bulunamadı:", p)
+            print("File not found:", p)
             failed = True
             continue
         if p.parent == Path("static"):
-            print("Tarayıcıda görünüm ve davranışı doğrula:", p)
+            print("Verify appearance and behavior in a browser:", p)
         if p.suffix == ".py":
             ast.parse(p.read_bytes(), filename=name)
             if ruff.is_file():
                 failed |= bool(subprocess.call([str(ruff), "check", "--isolated", "--no-cache",
                                                 "--select", "F821,F811,F823", "--", str(p)]))
             else:
-                print("Ruff yok, yalnız AST kontrol edildi.")
+                print("Ruff unavailable. Only the AST was checked.")
         if p.suffix in (".js", ".cjs"):
             if not shutil.which("node"):
-                sys.exit("Node bulunamadı.")
+                sys.exit("Node not found.")
             failed |= bool(subprocess.call(["node", "--check", str(p.resolve())]))
-    print("Önerilen testler (çalıştırılmadı):")
+    print("Suggested tests (not run):")
     for key in sorted(selected):
         if key not in tests:
-            print("Eksik test:", key)
+            print("Missing test:", key)
             failed = True
         elif tests[key].suffix == ".py":
             print("python3 -m unittest discover -s tests -p", tests[key].name)

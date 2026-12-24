@@ -38,10 +38,10 @@ import luma_vault  # noqa: E402
 import luma_voice  # noqa: E402
 
 PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "luma-mcp", "version": "3.6.1"}
+SERVER_INFO = {"name": "luma-mcp", "version": "3.7.0"}
 
 _EMAIL_RE = re.compile(r"[^\s@<>\"'(),;:/\\]{1,64}@[^\s@<>\"'(),;:/\\]{1,253}\.[^\s@<>\"'(),;:/\\.]{2,24}")
-_HOME_PATH_RE = re.compile(r"(?:/Users/[^/\s\"']+|/home/[^/\s\"']+)")
+_HOME_PATH_RE = re.compile(r"/(?:Users|home)/[^/\s\"']+")
 _CRED_RE = re.compile(r"\b(?:sk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{12,}|AKIA[0-9A-Z]{12,})\b")
 
 
@@ -553,7 +553,7 @@ def _call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
                         return _err_tool("Note title cannot be empty.")
                     cur = conn.execute(
                         "INSERT INTO notes (title, body, tag, created_at, project) VALUES (?, ?, ?, ?, ?)",
-                        (title, str(args.get("body", "")), str(args.get("tag", "genel")) or "genel", luma_memory.now_iso(), proj),
+                        (title, str(args.get("body", "")), str(args.get("tag", "general")) or "general", luma_memory.now_iso(), proj),
                     )
                     conn.commit()
                     return _ok_tool({"ok": True, "id": int(cur.lastrowid)})
@@ -865,7 +865,7 @@ def main() -> int:
     except (AttributeError, OSError):
         pass
 
-    _log("Starting Luma STDIO MCP server v3.6.1")
+    _log("Starting Luma STDIO MCP server v3.7.0")
     for raw_line in sys.stdin:
         line = raw_line.strip()
         if not line:

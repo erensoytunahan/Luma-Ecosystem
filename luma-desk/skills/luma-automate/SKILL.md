@@ -13,4 +13,4 @@ Use this skill to automate repetitive desktop or file tasks with small, readable
 3. **Clear Usage Instructions:** Include a short header comment and give the user the exact copy-paste command to run it on their OS.
 4. **Verify on Sample Data:** Test the script against a safe temporary folder or sample input before handing it over.
 
-Varsa `~/.luma-life/tercihlerim.md` dosyasındaki dil ve iş akışı tercihlerini mevcut istekle uyumlu olduğu ölçüde kullan.
+Respect local preferences in `~/.luma-life/preferences.md` or the legacy `tercihlerim.md` when compatible with the current request.

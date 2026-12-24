@@ -119,41 +119,41 @@ def render_app_html(csrf_token: str) -> str:
     <button class="tab-btn active" type="button" role="tab" id="tab-all" data-tab="all">All</button>
     <button class="tab-btn" type="button" role="tab" id="tab-today" data-tab="today">Today &amp; Pulse</button>
     <button class="tab-btn" type="button" role="tab" id="tab-plans" data-tab="plans">Plans</button>
-    <button class="tab-btn" type="button" role="tab" id="tab-vault" data-tab="vault">Not Defterim (Vault)</button>
-    <button class="tab-btn" type="button" role="tab" id="tab-writing" data-tab="writing">Yazı &amp; Tarzım</button>
-    <button class="tab-btn" type="button" role="tab" id="tab-evolve" data-tab="evolve">Gelişim Önerileri</button>
+    <button class="tab-btn" type="button" role="tab" id="tab-vault" data-tab="vault">Notes (Vault)</button>
+    <button class="tab-btn" type="button" role="tab" id="tab-writing" data-tab="writing">Writing &amp; Voice</button>
+    <button class="tab-btn" type="button" role="tab" id="tab-evolve" data-tab="evolve">Evolve &amp; R&amp;D</button>
   </nav>
 
   <section class="card" id="quick-prompts-card">
-    <h2><span id="h-quick-prompts">Hazır Görev Kartları — 1 Tıkla Kopyala</span></h2>
-    <div class="sub" id="sub-quick-prompts" style="margin-bottom:8px">Yapay zekâya ne yazacağını düşünme: bir karta tıkla, panoya kopyalansın ve sohbete yapıştır.</div>
+    <h2><span id="h-quick-prompts">Quick Task Cards — 1-Click Copy</span></h2>
+    <div class="sub" id="sub-quick-prompts" style="margin-bottom:8px">Skip prompt stress: click a card to copy it straight into your AI chat.</div>
     <div id="quick-prompts-grid" style="display:flex;gap:8px;flex-wrap:wrap"></div>
   </section>
 
   <section class="card" id="writing-voice-card">
-    <h2><span id="h-writing-voice">Yazı Kontrolü &amp; Yazım Tarzım</span></h2>
-    <div class="sub" id="sub-writing-voice" style="margin-bottom:10px">Metnini otomatik yeniden yazmaz; klişeleri, kaynaksız iddiaları ve kendi tarzından sapmaları satır numaralı gösterir.</div>
+    <h2><span id="h-writing-voice">Writing Check &amp; My Voice</span></h2>
+    <div class="sub" id="sub-writing-voice" style="margin-bottom:10px">Read-only check: flags clichés, unsourced claims, and voice drift with line numbers (never auto-rewrites).</div>
     <div class="row" style="align-items:flex-start">
-      <textarea id="ed-text" class="grow" rows="4" placeholder="Kontrol etmek istediğin rapor, ödev veya yazı metnini buraya yapıştır..." style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:inherit"></textarea>
+      <textarea id="ed-text" class="grow" rows="4" placeholder="Paste a draft to review" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:inherit"></textarea>
     </div>
     <div class="row" style="margin-top:6px">
       <select id="ed-mode">
-        <option value="academic">Akademik / Rapor</option>
-        <option value="general">Genel</option>
+        <option value="academic">Academic / Report</option>
+        <option value="general">General</option>
       </select>
       <select id="ed-voice">
-        <option value="">Tarz kıyası yok</option>
-        <option value="default">Genel tarzım (default)</option>
-        <option value="academic">Akademik tarzım (academic)</option>
-        <option value="work">İş tarzım (work)</option>
+        <option value="">No style comparison</option>
+        <option value="default">Default style</option>
+        <option value="academic">Academic style</option>
+        <option value="work">Work style</option>
       </select>
-      <button class="btn ok" id="btn-ed-check" type="button">Yazıyı Kontrol Et</button>
+      <button class="btn ok" id="btn-ed-check" type="button">Check Writing</button>
     </div>
     <div id="ed-results" class="sub" style="margin-top:8px"></div>
     <hr style="border:none;border-top:1px solid var(--border);margin:14px 0">
-    <div class="sub" id="sub-vc-intro" style="margin-bottom:8px">Yazım Tarzım: Kendi eski bir yazını yapıştır; Luma ham metni saklamadan yalnızca stil ölçülerini öğrenir.</div>
+    <div class="sub" id="sub-vc-intro" style="margin-bottom:8px">My Voice: Paste a past sample of your own writing; Luma stores only numerical style metrics (no raw text).</div>
     <div class="row" style="align-items:flex-start">
-      <textarea id="vc-sample" class="grow" rows="3" placeholder="Kendi yazdığın en az 20 kelimelik bir örnek metin yapıştır..." style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:inherit"></textarea>
+      <textarea id="vc-sample" class="grow" rows="3" placeholder="Paste a sample of at least 20 words" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:inherit"></textarea>
     </div>
     <div class="row" style="margin-top:6px">
       <select id="vc-style">
@@ -161,8 +161,8 @@ def render_app_html(csrf_token: str) -> str:
         <option value="academic">academic</option>
         <option value="work">work</option>
       </select>
-      <button class="btn" id="btn-vc-learn" type="button">Tarzımı Öğren</button>
-      <button class="btn ghost" id="btn-vc-copy" type="button">Tarz Kartını Kopyala</button>
+      <button class="btn" id="btn-vc-learn" type="button">Learn My Voice</button>
+      <button class="btn ghost" id="btn-vc-copy" type="button">Copy Voice Card</button>
     </div>
     <pre id="vc-card-out" class="sub" style="margin:8px 0 0;white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace"></pre>
   </section>
@@ -185,7 +185,8 @@ def render_app_html(csrf_token: str) -> str:
     <div class="sub" id="ob-sub" style="margin-bottom:10px">Tell Luma a bit about you once. It stays 100% local and shapes your plans, prompts, and vault.</div>
     <form class="row" id="f-onboarding">
       <input class="grow" id="ob-name" placeholder="Your name (optional)">
-      <select id="ob-lang"><option value="tr">Türkçe (TR)</option><option value="en">English (EN)</option></select>
+      <select id="ob-lang" aria-label="Assistant language"><option value="tr">Turkish (TR)</option><option value="en">English (EN)</option></select>
+      <input id="ob-currency" aria-label="Currency" maxlength="3" pattern="[a-zA-Z]{{3}}" required value="USD">
       <select id="ob-domain">
         <option value="general">general</option>
         <option value="software">software</option>
@@ -312,7 +313,7 @@ def render_app_html(csrf_token: str) -> str:
         <h2 id="h-profile">Profile &amp; AI Tools</h2>
         <form class="row" id="f-profile">
           <input class="grow" id="pf-name" placeholder="Name">
-          <select id="pf-lang"><option value="tr">TR</option><option value="en">EN</option></select>
+          <select id="pf-lang" aria-label="Assistant language"><option value="tr">Turkish</option><option value="en">English</option></select>
           <select id="pf-level"><option value="beginner">beginner</option><option value="learner">learner</option><option value="pro">pro</option></select>
           <select id="pf-domain">
             <option value="general">general</option>
@@ -414,43 +415,50 @@ function copyText(text) {{
 }}
 function render() {{
   if (!STATE) return;
-  const en = STATE.profile.language === 'en';
-  document.documentElement.lang = en ? 'en' : 'tr';
-  document.getElementById('hdr-title').textContent = en ? 'Luma OS — Local Workspace' : 'Luma OS — Yerel Çalışma Alanı';
+  document.documentElement.lang = 'en';
+  document.getElementById('hdr-title').textContent = 'Luma OS — Local Workspace';
   document.getElementById('hdr-sub').textContent = `${{STATE.today}} • ${{STATE.month}} • 127.0.0.1 • ${{STATE.search_mode}}`;
   document.getElementById('search-mode-pill').textContent = `engine: ${{STATE.search_mode}}`;
-  document.getElementById('btn-pulse-open').textContent = en ? 'Morning Brief' : 'Sabah Özeti';
-  document.getElementById('btn-pulse').textContent = en ? 'Close Session' : 'Oturumu Kapat';
-  document.getElementById('btn-analyze').textContent = en ? 'Analyze & Evolve' : 'Analiz Et & Geliştir';
+  document.getElementById('btn-pulse-open').textContent = 'Morning Brief';
+  document.getElementById('btn-pulse').textContent = 'Close Session';
+  document.getElementById('btn-analyze').textContent = 'Analyze & Evolve';
+  const welcome = document.getElementById('onboarding-card');
+  if (!STATE.profile_exists && !welcome.dataset.ready) {{
+    document.getElementById('ob-lang').value = 'en';
+    document.getElementById('ob-currency').value = 'USD';
+    welcome.dataset.ready = 'yes';
+  }}
+  document.getElementById('ob-name').placeholder = 'Your name (optional)';
+  document.getElementById('ob-sub').textContent = 'Choose your preferred assistant language, currency and experience level. Your profile stays on this device.';
   document.getElementById('onboarding-card').hidden = Boolean(STATE.profile_exists);
-  document.getElementById('h-onboarding').textContent = en ? 'Welcome to Luma — Quick 1-Step Setup' : 'Luma\'ya Hoş Geldin — Tek Adımda Kurulum';
-  document.getElementById('ob-submit').textContent = en ? 'Setup My Workspace' : 'Çalışma Alanımı Kur';
-  document.getElementById('h-pulse').textContent = en ? 'Morning Brief (Eco-Prompt)' : 'Sabah Özeti (Kota Dostu Prompt)';
-  document.getElementById('btn-copy-pulse').textContent = en ? 'Copy Eco-Prompt' : 'Promptu Kopyala';
-  document.getElementById('btn-close-pulse').textContent = en ? 'Close' : 'Kapat';
-  document.getElementById('h-tasks').textContent = en ? 'Tasks' : 'Görevler';
-  document.getElementById('h-memory').textContent = en ? 'Memory Bank (FTS5)' : 'Hafıza Bankası (FTS5)';
-  document.getElementById('h-notes').textContent = en ? 'Notes' : 'Notlar';
-  document.getElementById('h-profile').textContent = en ? 'Profile & AI Tools' : 'Profil & AI Araçları';
-  document.getElementById('h-inbox').textContent = (en ? 'Upgrade Inbox' : 'Geliştirme Kutusu') + ` (${{STATE.inbox.filter(x => x.status === 'pending').length}})`;
-  document.getElementById('h-budget').textContent = (en ? 'Budget' : 'Bütçe') + ` (${{STATE.month}})`;
+  document.getElementById('h-onboarding').textContent = 'Welcome to Luma — Quick 1-Step Setup';
+  document.getElementById('ob-submit').textContent = 'Setup My Workspace';
+  document.getElementById('h-pulse').textContent = 'Morning Brief (Eco-Prompt)';
+  document.getElementById('btn-copy-pulse').textContent = 'Copy Eco-Prompt';
+  document.getElementById('btn-close-pulse').textContent = 'Close';
+  document.getElementById('h-tasks').textContent = 'Tasks';
+  document.getElementById('h-memory').textContent = 'Memory Bank (FTS5)';
+  document.getElementById('h-notes').textContent = 'Notes';
+  document.getElementById('h-profile').textContent = 'Profile & AI Tools';
+  document.getElementById('h-inbox').textContent = ('Upgrade Inbox') + ` (${{STATE.inbox.filter(x => x.status === 'pending').length}})`;
+  document.getElementById('h-budget').textContent = ('Budget') + ` (${{STATE.month}})`;
 
   const sel = document.getElementById('active-project');
   sel.replaceChildren(
-    mk('option', {{ value: '' }}, en ? 'All projects' : 'Tüm projeler'),
+    mk('option', {{ value: '' }}, 'All projects'),
     ...(STATE.projects || []).map(p => mk('option', {{ value: p, selected: p === ACTIVE_PROJECT }}, p))
   );
 
   const openCnt = STATE.tasks.filter(t => !t.done).length;
   const ins = STATE.insights || {{}};
-  const rem = STATE.budget.remaining === null ? (en ? 'Unlimited' : 'Limitsiz') : `${{STATE.budget.remaining.toFixed(2)}} ${{STATE.budget.currency}}`;
+  const rem = STATE.budget.remaining === null ? ('Unlimited') : `${{STATE.budget.remaining.toFixed(2)}} ${{STATE.budget.currency}}`;
   const kpi = (lbl, val) => mk('div', {{ className: 'kpi' }}, mk('div', {{ className: 'lbl' }}, lbl), mk('div', {{ className: 'val' }}, val));
   document.getElementById('kpis').replaceChildren(
-    kpi(en ? 'Open Tasks' : 'Açık Görev', openCnt),
-    kpi(en ? 'Done (7d)' : 'Biten (7g)', ins.completed_7d ?? 0),
-    kpi(en ? 'Overdue / Stale' : 'Geciken / Bekleyen', `${{ins.overdue_count ?? 0}} / ${{ins.stale_tasks_14d ?? 0}}`),
-    kpi(en ? 'Memories' : 'Hafıza', STATE.memories.length),
-    kpi(en ? 'Budget Left' : 'Kalan Bütçe', rem),
+    kpi('Open Tasks', openCnt),
+    kpi('Done (7d)', ins.completed_7d ?? 0),
+    kpi('Overdue / Stale', `${{ins.overdue_count ?? 0}} / ${{ins.stale_tasks_14d ?? 0}}`),
+    kpi('Memories', STATE.memories.length),
+    kpi('Budget Left', rem),
   );
 
   const tasksList = document.getElementById('tasks-list');
@@ -465,7 +473,7 @@ function render() {{
       !t.done ? mk('button', {{ className: 'btn ok sm', dataset: {{ done: t.id }} }}, '✓') : null,
       mk('button', {{ className: 'btn ghost sm', dataset: {{ rmTask: t.id }} }}, '✕'),
     )
-  ) : [mk('li', {{ className: 'empty' }}, en ? 'No tasks.' : 'Görev yok.')]));
+  ) : [mk('li', {{ className: 'empty' }}, 'No tasks.')]));
 
   const memList = document.getElementById('mem-list');
   memList.replaceChildren(...(STATE.memories.length ? STATE.memories.map(m =>
@@ -474,7 +482,7 @@ function render() {{
       mk('span', {{ className: 'title' }}, mk('strong', {{}}, m.title), mk('div', {{ className: 'sub' }}, m.content)),
       mk('button', {{ className: 'btn ghost sm', dataset: {{ archMem: m.id }} }}, '✕'),
     )
-  ) : [mk('li', {{ className: 'empty' }}, en ? 'No memories yet.' : 'Henüz hafıza kaydı yok.')]));
+  ) : [mk('li', {{ className: 'empty' }}, 'No memories yet.')]));
 
   const plansList = document.getElementById('plans-list');
   const nextStatus = (st) => st === 'pending' ? 'in_progress' : (st === 'in_progress' ? 'done' : 'pending');
@@ -494,7 +502,7 @@ function render() {{
         )
       ),
     )
-  ) : [mk('li', {{ className: 'empty' }}, en ? 'No plans yet. Create one adapted to your profile.' : 'Henüz plan yok. Profiline uyarlanmış bir plan oluştur.')]));
+  ) : [mk('li', {{ className: 'empty' }}, 'No plans yet. Create one adapted to your profile.')]));
 
   const hoList = document.getElementById('handoff-list');
   hoList.replaceChildren(...((STATE.handoffs || []).length ? STATE.handoffs.map(h =>
@@ -506,7 +514,7 @@ function render() {{
         h.next_steps ? mk('div', {{ className: 'sub' }}, `Next: ${{h.next_steps}}`) : null,
       ),
     )
-  ) : [mk('li', {{ className: 'empty' }}, en ? 'No handoff notes yet.' : 'Henüz devir notu yok.')]));
+  ) : [mk('li', {{ className: 'empty' }}, 'No handoff notes yet.')]));
 
   const gWrap = document.getElementById('vault-graph-wrap');
   const graph = STATE.vault_graph || {{ nodes: [], edges: [] }};
@@ -572,9 +580,9 @@ function render() {{
         mk('strong', {{}}, vn.title),
         mk('div', {{ className: 'sub' }}, `${{vn.rel_path}} • links:${{(vn.links || []).length}} • backlinks:${{vn.backlink_count || 0}}`),
       ),
-      mk('button', {{ className: 'btn ghost sm', dataset: {{ openNote: vn.rel_path, noteTitle: vn.title }} }}, en ? 'Open' : 'Aç'),
+      mk('button', {{ className: 'btn ghost sm', dataset: {{ openNote: vn.rel_path, noteTitle: vn.title }} }}, 'Open'),
     )
-  ) : [mk('li', {{ className: 'empty' }}, en ? 'Vault is empty. Add a note with [[WikiLinks]].' : 'Vault boş. [[WikiLinks]] ile not ekle.')]));
+  ) : [mk('li', {{ className: 'empty' }}, 'Vault is empty. Add a note with [[WikiLinks]].')]));
 
   const notesList = document.getElementById('notes-list');
   notesList.replaceChildren(...(STATE.notes.length ? STATE.notes.map(n =>
@@ -583,14 +591,14 @@ function render() {{
       mk('span', {{ className: 'title' }}, mk('strong', {{}}, n.title), n.body ? mk('div', {{ className: 'sub' }}, n.body) : null),
       mk('button', {{ className: 'btn ghost sm', dataset: {{ rmNote: n.id }} }}, '✕'),
     )
-  ) : [mk('li', {{ className: 'empty' }}, en ? 'No notes.' : 'Not yok.')]));
+  ) : [mk('li', {{ className: 'empty' }}, 'No notes.')]));
 
   document.getElementById('prompts-list').replaceChildren(...STATE.starter_prompts.map(p =>
     mk('li', {{ className: 'prompt', dataset: {{ copy: p }} }}, p)
   ));
 
   document.getElementById('pf-name').value = STATE.profile.name || '';
-  document.getElementById('pf-lang').value = STATE.profile.language || 'tr';
+  document.getElementById('pf-lang').value = STATE.profile.language || 'en';
   document.getElementById('pf-level').value = STATE.profile.skill_level || 'beginner';
   document.getElementById('pf-domain').value = ['general','software','game-dev','biochemistry','journalism','student'].includes(STATE.profile.domain) ? STATE.profile.domain : 'general';
   document.getElementById('pf-tone').value = STATE.profile.tone || 'plain';
@@ -598,21 +606,21 @@ function render() {{
   document.getElementById('pf-currency').value = STATE.profile.currency || 'TRY';
   document.getElementById('ai-tools').replaceChildren(...(STATE.ai_tools.length
     ? STATE.ai_tools.map(t => mk('span', {{ className: 'pill' }}, t))
-    : [mk('span', {{ className: 'empty' }}, en ? 'No AI tools detected.' : 'Algılanan AI aracı yok.')]));
+    : [mk('span', {{ className: 'empty' }}, 'No AI tools detected.')]));
 
   const inboxList = document.getElementById('inbox-list');
   inboxList.replaceChildren(...(STATE.inbox.length ? STATE.inbox.slice(0, 6).map(item =>
     mk('li', {{ className: 'item' }},
       mk('span', {{ className: 'badge b-' + (item.status === 'applied' ? 'ok' : (item.status === 'rejected' ? 'low' : 'normal')) }}, item.status),
       mk('span', {{ className: 'title' }}, mk('strong', {{}}, item.title), mk('div', {{ className: 'sub' }}, item.summary)),
-      item.status === 'pending' ? mk('button', {{ className: 'btn ok sm', dataset: {{ apply: item.id }} }}, en ? 'Apply' : 'Uygula') : null,
+      item.status === 'pending' ? mk('button', {{ className: 'btn ok sm', dataset: {{ apply: item.id }} }}, 'Apply') : null,
       item.status === 'pending' ? mk('button', {{ className: 'btn ghost sm', dataset: {{ reject: item.id }} }}, '✕') : null,
-      (item.status === 'applied' && item.snapshot_id) ? mk('button', {{ className: 'btn danger sm', dataset: {{ rollback: item.snapshot_id }} }}, en ? 'Rollback' : 'Geri Al') : null,
+      (item.status === 'applied' && item.snapshot_id) ? mk('button', {{ className: 'btn danger sm', dataset: {{ rollback: item.snapshot_id }} }}, 'Rollback') : null,
     )
-  ) : [mk('li', {{ className: 'empty' }}, en ? 'Click Analyze & Evolve.' : 'Analiz Et & Geliştir butonuna tıkla.')]));
+  ) : [mk('li', {{ className: 'empty' }}, 'Click Analyze & Evolve.')]));
 
   const pct = STATE.budget.cap > 0 ? Math.min(100, (STATE.budget.spent / STATE.budget.cap) * 100) : 0;
-  document.getElementById('budget-meta').textContent = `${{en ? 'Spent' : 'Harcanan'}}: ${{STATE.budget.spent.toFixed(2)}} ${{STATE.budget.currency}}` + (STATE.budget.cap > 0 ? ` / ${{STATE.budget.cap.toFixed(2)}}` : '');
+  document.getElementById('budget-meta').textContent = `${{'Spent'}}: ${{STATE.budget.spent.toFixed(2)}} ${{STATE.budget.currency}}` + (STATE.budget.cap > 0 ? ` / ${{STATE.budget.cap.toFixed(2)}}` : '');
   const bar = document.getElementById('budget-bar');
   bar.style.width = pct.toFixed(1) + '%';
   bar.classList.toggle('over', STATE.budget.cap > 0 && STATE.budget.spent > STATE.budget.cap);
@@ -622,7 +630,7 @@ function render() {{
       mk('span', {{ className: 'title' }}, `${{Number(e.amount).toFixed(2)}} ${{e.currency}}`),
     )
   ));
-  if (typeof renderUxI18n === 'function') renderUxI18n(en);
+  if (typeof renderLabels === 'function') renderLabels();
 }}
 async function refresh() {{
   const q = ACTIVE_PROJECT ? ('?project=' + encodeURIComponent(ACTIVE_PROJECT)) : '';
@@ -655,11 +663,10 @@ document.getElementById('btn-search').onclick = async () => {{
 document.getElementById('btn-clear-search').onclick = () => {{ document.getElementById('search-card').hidden = true; }};
 async function openVaultNote(ref, fallbackTitle = '') {{
   const reader = document.getElementById('vault-reader');
-  const en = STATE && STATE.profile && STATE.profile.language === 'en';
   try {{
     const data = await api('/api/vault/read?ref=' + encodeURIComponent(ref));
     const n = data.note || data;
-    const closeBtn = mk('button', {{ className: 'btn ghost sm', type: 'button' }}, en ? 'Close' : 'Kapat');
+    const closeBtn = mk('button', {{ className: 'btn ghost sm', type: 'button' }}, 'Close');
     closeBtn.onclick = () => {{ reader.hidden = true; }};
     const header = mk('div', {{ style: 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap' }},
       mk('div', {{ style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }},
@@ -673,19 +680,19 @@ async function openVaultNote(ref, fallbackTitle = '') {{
       : null;
     const linkRow = (n.links || []).length
       ? mk('div', {{ style: 'margin-bottom:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center' }},
-          mk('span', {{ className: 'sub' }}, en ? 'Links:' : 'Bağlantılar:'),
+          mk('span', {{ className: 'sub' }}, 'Links:'),
           ...n.links.map(lk => mk('button', {{ className: 'btn ghost sm', type: 'button', dataset: {{ openNote: lk, noteTitle: lk }} }}, `[[${{lk}}]]`)),
         )
       : null;
     const backRow = (n.backlinks || []).length
       ? mk('div', {{ style: 'margin-bottom:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center' }},
-          mk('span', {{ className: 'sub' }}, en ? 'Backlinks:' : 'Geri bağlantılar:'),
+          mk('span', {{ className: 'sub' }}, 'Backlinks:'),
           ...n.backlinks.map(bl => mk('button', {{ className: 'btn ghost sm', type: 'button', dataset: {{ openNote: bl.rel_path, noteTitle: bl.title }} }}, bl.title)),
         )
       : null;
     const area = mk('textarea', {{ id: 'vr-body' }});
     area.value = n.body || '';
-    const saveBtn = mk('button', {{ className: 'btn ok sm', type: 'button' }}, en ? 'Save Changes' : 'Değişiklikleri Kaydet');
+    const saveBtn = mk('button', {{ className: 'btn ok sm', type: 'button' }}, 'Save Changes');
     saveBtn.onclick = async () => {{
       try {{
         await api('/api/vault/add', {{
@@ -696,7 +703,7 @@ async function openVaultNote(ref, fallbackTitle = '') {{
           project: n.project || ACTIVE_PROJECT,
           body: area.value,
         }});
-        showToast(en ? 'Vault note updated.' : 'Vault notu güncellendi.');
+        showToast('Vault note updated.');
         await refresh();
         await openVaultNote(n.rel_path || n.slug, n.title);
       }} catch (err) {{ showToast(err.message); }}
@@ -713,7 +720,7 @@ async function openVaultNote(ref, fallbackTitle = '') {{
   }} catch (_err) {{
     document.getElementById('vt-title').value = fallbackTitle || ref;
     document.getElementById('vt-body').focus();
-    showToast(en ? 'Note does not exist yet — pre-filled title to create it.' : 'Not henüz yok — oluşturmak için başlık dolduruldu.');
+    showToast('Note does not exist yet — pre-filled title to create it.');
   }}
 }}
 document.addEventListener('click', async (ev) => {{
@@ -807,7 +814,7 @@ document.getElementById('f-note').onsubmit = async (e) => {{
   try {{
     await api('/api/notes/add', {{
       title: document.getElementById('note-title').value,
-      tag: document.getElementById('note-tag').value || 'genel',
+      tag: document.getElementById('note-tag').value || 'general',
       body: document.getElementById('note-body').value,
       project: ACTIVE_PROJECT,
     }});
@@ -876,6 +883,7 @@ document.getElementById('f-onboarding').onsubmit = async (e) => {{
   try {{
     const res = await api('/api/onboarding/complete', {{
       name: document.getElementById('ob-name').value,
+      currency: document.getElementById('ob-currency').value,
       language: document.getElementById('ob-lang').value,
       domain: document.getElementById('ob-domain').value,
       skill_level: document.getElementById('ob-level').value,
@@ -943,23 +951,16 @@ const applyTab = (tab) => {{
 document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => applyTab(b.dataset.tab));
 applyTab(localStorage.getItem('luma_active_tab') || 'all');
 
-const renderQuickCards = (en) => {{
+const renderQuickCards = () => {{
   const grid = document.getElementById('quick-prompts-grid');
   if (!grid) return;
-  const cards = en ? [
-    ['Morning Brief', 'Run Luma pulse open; summarize yesterday\'s handoff, overdue tasks, and today\'s top 3 priorities.'],
+  const cards = [
+    ['Morning Brief', 'Run Luma pulse open; summarize yesterday’s handoff, overdue tasks, and today’s top 3 priorities.'],
     ['Review My Report', 'Review this draft like an editor without auto-rewriting: list clichés and unsourced claims with line numbers.'],
     ['Write in My Voice', 'First read luma_voice_card for my style, then draft from my notes matching my sentence rhythm.'],
     ['Explain from Scratch', 'Explain this topic without jargon using one everyday analogy, then ask 3 quick recall questions.'],
-    ['Close Session', 'Save today\'s progress via Luma pulse close into a handoff note and sync active plans.'],
+    ['Close Session', 'Save today’s progress via Luma pulse close into a handoff note and sync active plans.'],
     ['Weekly R&D', 'Read luma_evolve_brief for the last 14 days and propose one lightweight tailored improvement.'],
-  ] : [
-    ['Sabah Özeti', 'Luma pulse open çalıştır; dünkü devir notunu, geciken görevleri ve bugünün ilk 3 adımını sade anlat.'],
-    ['Raporumu Denetle', 'Bu taslağı metni otomatik yeniden yazmadan editör gibi incele: klişeleri ve kaynaksız iddiaları satır numaralı listele.'],
-    ['Kendi Tarzımda Yaz', 'Önce luma_voice_card ile yazım tarzımı oku; ardından vereceğim notlardan benim cümle ritmime uygun bir taslak öner.'],
-    ['Sıfırdan Anlat', 'Bu konuyu teknik terim kullanmadan günlük bir benzetmeyle 5 dakikada anlat ve sonunda 3 küçük pekiştirme sorusu sor.'],
-    ['Oturumu Kapat', 'Bugün yaptığımız işi Luma pulse close ile devir notuna yaz ve planları not defterime eşitle.'],
-    ['Haftalık Gelişim', 'luma_evolve_brief ile son 14 günümü özetle ve işime özel tek bir hafif iyileştirme önerisi hazırla.'],
   ];
   grid.replaceChildren();
   cards.forEach(([label, prompt]) => {{
@@ -970,7 +971,7 @@ const renderQuickCards = (en) => {{
         if (navigator.clipboard && navigator.clipboard.writeText) {{
           await navigator.clipboard.writeText(prompt);
         }}
-        showToast((en ? 'Copied: ' : 'Kopyalandı: ') + label);
+        showToast(('Copied: ') + label);
       }} catch (_e) {{
         showToast(prompt, 5000);
       }}
@@ -979,46 +980,45 @@ const renderQuickCards = (en) => {{
   }});
 }};
 
-const renderUxI18n = (en) => {{
-  const setTxt = (id, tr, eng) => {{ const el = document.getElementById(id); if (el) el.textContent = en ? eng : tr; }};
-  setTxt('tab-all', 'Tümü', 'All');
-  setTxt('tab-today', 'Bugün & Nabız', 'Today & Pulse');
-  setTxt('tab-plans', 'Planlar', 'Plans');
-  setTxt('tab-vault', 'Not Defterim (Vault)', 'Notes (Vault)');
-  setTxt('tab-writing', 'Yazı & Tarzım', 'Writing & Voice');
-  setTxt('tab-evolve', 'Gelişim Önerileri', 'Evolve & R&D');
-  setTxt('h-quick-prompts', 'Hazır Görev Kartları — 1 Tıkla Kopyala', 'Quick Task Cards — 1-Click Copy');
-  setTxt('sub-quick-prompts', 'Yapay zekâya ne yazacağını düşünme: bir karta tıkla, panoya kopyalansın ve sohbete yapıştır.', 'Skip prompt stress: click a card to copy it straight into your AI chat.');
-  setTxt('h-writing-voice', 'Yazı Kontrolü & Yazım Tarzım', 'Writing Check & My Voice');
-  setTxt('sub-writing-voice', 'Metnini otomatik yeniden yazmaz; klişeleri, kaynaksız iddiaları ve kendi tarzından sapmaları satır numaralı gösterir.', 'Read-only check: flags clichés, unsourced claims, and voice drift with line numbers (never auto-rewrites).');
-  setTxt('sub-vc-intro', 'Yazım Tarzım: Kendi eski bir yazını yapıştır; Luma ham metni saklamadan yalnızca stil ölçülerini öğrenir.', 'My Voice: Paste a past sample of your own writing; Luma stores only numerical style metrics (no raw text).');
-  setTxt('btn-ed-check', 'Yazıyı Kontrol Et', 'Check Writing');
-  setTxt('btn-vc-learn', 'Tarzımı Öğren', 'Learn My Voice');
-  setTxt('btn-vc-copy', 'Tarz Kartını Kopyala', 'Copy Voice Card');
+const renderLabels = () => {{
+  const setTxt = (id, eng) => {{ const el = document.getElementById(id); if (el) el.textContent = eng; }};
+  setTxt('tab-all', 'All');
+  setTxt('tab-today', 'Today & Pulse');
+  setTxt('tab-plans', 'Plans');
+  setTxt('tab-vault', 'Notes (Vault)');
+  setTxt('tab-writing', 'Writing & Voice');
+  setTxt('tab-evolve', 'Evolve & R&D');
+  setTxt('h-quick-prompts', 'Quick Task Cards — 1-Click Copy');
+  setTxt('sub-quick-prompts', 'Skip prompt stress: click a card to copy it straight into your AI chat.');
+  setTxt('h-writing-voice', 'Writing Check & My Voice');
+  setTxt('sub-writing-voice', 'Read-only check: flags clichés, unsourced claims, and voice drift with line numbers (never auto-rewrites).');
+  setTxt('sub-vc-intro', 'My Voice: Paste a past sample of your own writing; Luma stores only numerical style metrics (no raw text).');
+  setTxt('btn-ed-check', 'Check Writing');
+  setTxt('btn-vc-learn', 'Learn My Voice');
+  setTxt('btn-vc-copy', 'Copy Voice Card');
   const edText = document.getElementById('ed-text');
-  if (edText) edText.placeholder = en ? 'Paste a report, essay, or draft to check...' : 'Kontrol etmek istediğin rapor, ödev veya yazı metnini buraya yapıştır...';
+  if (edText) edText.placeholder = 'Paste a report, essay, or draft to check...';
   const vcSample = document.getElementById('vc-sample');
-  if (vcSample) vcSample.placeholder = en ? 'Paste at least 20 words of your own writing...' : 'Kendi yazdığın en az 20 kelimelik bir örnek metin yapıştır...';
+  if (vcSample) vcSample.placeholder = 'Paste at least 20 words of your own writing...';
   const edMode = document.getElementById('ed-mode');
   if (edMode && edMode.options.length >= 2) {{
-    edMode.options[0].text = en ? 'Academic / Report' : 'Akademik / Rapor';
-    edMode.options[1].text = en ? 'General' : 'Genel';
+    edMode.options[0].text = 'Academic / Report';
+    edMode.options[1].text = 'General';
   }}
   const edVoice = document.getElementById('ed-voice');
   if (edVoice && edVoice.options.length >= 4) {{
-    edVoice.options[0].text = en ? 'No voice comparison' : 'Tarz kıyası yok';
-    edVoice.options[1].text = en ? 'Default style (default)' : 'Genel tarzım (default)';
-    edVoice.options[2].text = en ? 'Academic style (academic)' : 'Akademik tarzım (academic)';
-    edVoice.options[3].text = en ? 'Work style (work)' : 'İş tarzım (work)';
+    edVoice.options[0].text = 'No voice comparison';
+    edVoice.options[1].text = 'Default style (default)';
+    edVoice.options[2].text = 'Academic style (academic)';
+    edVoice.options[3].text = 'Work style (work)';
   }}
-  renderQuickCards(en);
+  renderQuickCards();
 }};
-renderUxI18n(false);
+renderLabels(false);
 
 const btnEdCheck = document.getElementById('btn-ed-check');
 if (btnEdCheck) btnEdCheck.onclick = async () => {{
   const out = document.getElementById('ed-results');
-  const en = !!(typeof STATE !== 'undefined' && STATE && STATE.profile && STATE.profile.language === 'en');
   try {{
     const text = (document.getElementById('ed-text') || {{}}).value || '';
     const mode = (document.getElementById('ed-mode') || {{}}).value || 'academic';
@@ -1026,17 +1026,17 @@ if (btnEdCheck) btnEdCheck.onclick = async () => {{
     const res = await api('/api/editorial/check', {{text, mode, lang: 'auto', voice_style: voice}});
     if (!out) return;
     out.replaceChildren();
-    out.appendChild(mk('div', 'sub', en ? `Score: ${{res.score}}/100 (${{res.verdict}}) — Findings: ${{res.counts.total}}` : `Puan: ${{res.score}}/100 (${{res.verdict}}) — Bulgu: ${{res.counts.total}}`));
+    out.appendChild(mk('div', 'sub', `Score: ${{res.score}}/100 (${{res.verdict}}) — Findings: ${{res.counts.total}}`));
     const items = res.findings || [];
     if (!items.length) {{
-      out.appendChild(mk('div', 'sub', en ? 'No clichés, unsourced claims, or voice drift found.' : 'Belirgin klişe, kaynaksız iddia veya stil sapması bulunmadı.'));
+      out.appendChild(mk('div', 'sub', 'No clichés, unsourced claims, or voice drift found.'));
       return;
     }}
     const ul = mk('ul', 'list');
     items.forEach(f => {{
       const li = mk('li', 'item');
       li.appendChild(mk('span', 'badge ' + (f.severity === 'high' ? 'b-high' : ''), f.severity));
-      li.appendChild(mk('span', 'title', `${{en ? 'L' : 'S'}}${{f.line}} · ${{f.code}}: ${{f.message}}`));
+      li.appendChild(mk('span', 'title', `${{'L'}}${{f.line}} · ${{f.code}}: ${{f.message}}`));
       ul.appendChild(li);
     }});
     out.appendChild(ul);
@@ -1045,37 +1045,33 @@ if (btnEdCheck) btnEdCheck.onclick = async () => {{
 
 const btnVcLearn = document.getElementById('btn-vc-learn');
 if (btnVcLearn) btnVcLearn.onclick = async () => {{
-  const en = !!(typeof STATE !== 'undefined' && STATE && STATE.profile && STATE.profile.language === 'en');
   try {{
     const text = (document.getElementById('vc-sample') || {{}}).value || '';
     const style = (document.getElementById('vc-style') || {{}}).value || 'default';
     const res = await api('/api/voice/learn', {{text, style, lang: 'auto'}});
     const m = (res.profile && res.profile.metrics) || {{}};
     const out = document.getElementById('vc-card-out');
-    if (out) out.textContent = en
-      ? `Learned (${{style}}): avg ${{m.avg_sentence_words || 0}} words/sentence, stdev ${{m.sentence_stdev || 0}}, bullets ${{Math.round((m.bullet_line_ratio || 0) * 100)}}%`
-      : `Öğrenildi (${{style}}): ort. ${{m.avg_sentence_words || 0}} kelime/cümle, sapma ${{m.sentence_stdev || 0}}, madde oranı %${{Math.round((m.bullet_line_ratio || 0) * 100)}}`;
-    showToast(en ? 'Voice DNA updated (no raw text stored).' : 'Yazım tarzı güncellendi (ham metin saklanmadı).');
+    if (out) out.textContent = `Learned (${{style}}): avg ${{m.avg_sentence_words || 0}} words/sentence, stdev ${{m.sentence_stdev || 0}}, bullets ${{Math.round((m.bullet_line_ratio || 0) * 100)}}%`;
+    showToast('Voice DNA updated (no raw text stored).');
   }} catch (err) {{ showToast(err.message); }}
 }};
 
 const btnVcCopy = document.getElementById('btn-vc-copy');
 if (btnVcCopy) btnVcCopy.onclick = async () => {{
-  const en = !!(typeof STATE !== 'undefined' && STATE && STATE.profile && STATE.profile.language === 'en');
   try {{
     const style = (document.getElementById('vc-style') || {{}}).value || 'default';
     const resp = await fetch('/api/voice/card?style=' + encodeURIComponent(style), {{headers:{{'X-Luma-Token': TOKEN}}}});
     const data = await resp.json();
     const out = document.getElementById('vc-card-out');
     if (!data.found) {{
-      if (out) out.textContent = en ? `No sample learned yet for style (${{style}}).` : `Bu stil (${{style}}) için henüz örnek öğrenilmedi.`;
+      if (out) out.textContent = `No sample learned yet for style (${{style}}).`;
       return;
     }}
     if (out) out.textContent = data.card_text || '';
     if (navigator.clipboard && navigator.clipboard.writeText) {{
       await navigator.clipboard.writeText(data.card_text || '');
     }}
-    showToast(en ? 'Voice card copied to clipboard.' : 'Tarz kartı panoya kopyalandı.');
+    showToast('Voice card copied to clipboard.');
   }} catch (err) {{ showToast(err.message); }}
 }};
 

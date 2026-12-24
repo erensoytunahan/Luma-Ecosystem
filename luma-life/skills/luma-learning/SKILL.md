@@ -11,6 +11,6 @@ Use this skill when the user wants to learn a new subject, understand a technica
 1. **Start Concrete:** Explain the big picture with a clear everyday analogy before introducing terms.
 2. **Bite-Sized Progression:** Break the topic into 3–5 short steps (from basics to practical use) with one concrete example per step.
 3. **Active Check:** Offer 2–3 quick, friendly check-your-understanding questions at the end only if the user wants practice.
-4. **Adapt Depth:** Keep it light by default; go deeper only when the user asks "detaylandır / go deeper".
+4. **Adapt Depth:** Keep it light by default; go deeper only when the user asks "go deeper".
 
-Varsa `~/.luma-life/tercihlerim.md` dosyasındaki dil ve iş akışı tercihlerini mevcut istekle uyumlu olduğu ölçüde kullan.
+Respect local preferences in `~/.luma-life/preferences.md` or the legacy `tercihlerim.md` when compatible with the current request.

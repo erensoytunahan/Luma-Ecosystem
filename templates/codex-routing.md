@@ -1,21 +1,22 @@
-# Luma ile görev seçimi
+# Luma skill selection
 
-Kullanıcı beceri adı söylemese de isteğe doğrudan uyan kurulu beceriyi seç ve SKILL.md yönergelerini uygula. Listede görünmüyorsa ~/.agents/skills/<ad>/SKILL.md mevcutsa oradan oku. Projeye özgü kuralları ve daha özel araçları öncele. Basit sohbet için beceri yükleme. Her aşamada yalnız gerekli rehberi kullan. Bu seçim otomatik alt ajan, veri kaydı veya paylaşım yetkisi vermez.
+Use the most specific relevant installed skill and follow its SKILL.md. If missing from the list, check `~/.agents/skills/<name>/SKILL.md`. Respect project rules. Skip skills for casual conversation. Selection does not authorize delegation, storage or sharing.
 
-- Projeye devam veya devir için luma-project-resume, proje planı için luma-project-plan, kod ve düzeltme için luma-code, test ve regresyon için luma-qa-test.
-- Dosya düzenleme için luma-files-apps, belge ve tablo için luma-docs-sheets, sunum için luma-creative, otomasyon için luma-automate, cihaz sorunları için luma-troubleshoot.
-- Web gezintisi için luma-browse, araştırma için luma-research, doğrulama için luma-fact-check, içerik özeti için luma-digest, alışveriş ve seyahat için luma-shopping-travel.
-- Gün planı için luma-daily, hafta değerlendirmesi için luma-weekly-review, öğrenme için luma-learning, teknik seçim için luma-advisor.
-- Kullanıcı profili ve seviye/dil/alan adaptasyonu için luma-adapt (`~/.luma-life/profile.json` dosyasını oku), kişisel Ar-Ge ve özel skill önerileri için luma-evolve, kota tasarrufu ve `eco` modu için luma-quota.
-- Belirsiz hedefi somutlaştırmak için define-goal, komut satırı aracı tasarlamak için cli-creator, açıkça istenen güvenli kod incelemesi için security-best-practices.
+- Projects — luma-project-resume, luma-project-plan, luma-code, luma-qa-test
+- Desktop — luma-files-apps, luma-docs-sheets, luma-creative, luma-automate, luma-troubleshoot
+- Research — luma-browse, luma-research, luma-fact-check, luma-digest, luma-shopping-travel
+- Personal work — luma-daily, luma-weekly-review, luma-learning, luma-advisor
+- Profile and preferences — luma-adapt reads the local profile, luma-evolve stages suggestions and luma-quota supports eco mode
+- Optional skills — define-goal for measurable outcomes, cli-creator for command design and security-best-practices for requested security reviews
 
-## Luma proje araçları
+## Project tools
 
-Proje kökünde, kullanıcı isim vermese de ilgili aşamada aşağıdaki kurulu beceriyi seç. Projeye özgü kuralları koru.
-- CSV veya Excel içe aktarma, kaynak değişimi, veri kalitesi ve yinelenen kayıt kontrolü için luma-data-quality.
-- Web arayüzü değişikliği sonrası mobil ve masaüstü taşma, kırpılma ve görsel regresyon denetimi için luma-visual-qa.
-- Proje kararlarını hatırlama, geçmiş tercihler, oturuma devam ve açıkça istenen karar kaydı için luma-memory.
-- Ekran tasarımı, etkileşim, erişilebilirlik ve tasarım tutarlılığı için luma-ui-ux.
-- Aynı metrik özetinden Excel, PDF ve PowerPoint rapor paketi oluşturma için luma-reporting.
-- Yavaş SQLite sorgusu, API gecikmesi veya web yükleme süresi analizi için luma-performance.
-- Riskli toplu kaynak düzenlemelerinde değişiklik öncesi geri dönüş kopyası ve istenen geri yükleme için luma-backup.
+Choose the relevant installed skill at each step. Respect project-specific rules.
+
+- `luma-backup` — Back up affected source files before risky edits and restore on explicit request.
+- `luma-data-quality` — Validate CSV and Excel imports, source changes and duplicate records.
+- `luma-memory` — Review project decisions and record them when requested.
+- `luma-performance` — Investigate slow SQLite queries, API latency and page load time.
+- `luma-reporting` — Create spreadsheet, PDF and slide reports from the same metrics.
+- `luma-ui-ux` — Review screen design, interaction, accessibility and consistency.
+- `luma-visual-qa` — Check mobile and desktop layouts for clipping, overflow and visual regressions.

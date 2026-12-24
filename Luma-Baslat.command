@@ -4,12 +4,12 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 if ! command -v python3 >/dev/null 2>&1; then
-  echo "Python 3 bulunamadi / Python 3 not found."
-  echo "Lutfen python.org adresinden Python 3.9+ kurun ve tekrar deneyin."
-  read -r -p "Kapatmak icin Enter tusuna basin..." _
+  echo "Python 3 not found."
+  echo "Install Python 3.10+ from python.org and try again."
+  read -r -p "Press Enter to close..." _
   exit 1
 fi
 
-echo "Luma aciliyor... Tarayiciniz otomatik olarak acilacak."
-echo "Kapatmak icin bu pencereyi kapatabilir veya Ctrl+C basabilirsiniz."
+echo "Opening Luma in your browser..."
+echo "Close this window or press Ctrl+C to stop."
 exec python3 luma-life/scripts/luma_life.py app

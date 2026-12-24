@@ -252,7 +252,12 @@ class TestLumaV3Architecture(unittest.TestCase):
             fake_aws = "".join(["AK", "IA", "01234567", "89ABCDEF"])
             (proj / "app.py").write_text(f"KEY = '{fake_aws}'\n", encoding="utf-8")
             (proj / "requirements.txt").write_text("pytest\n", encoding="utf-8")
-            (proj / "escape.py").symlink_to(secret_file)
+            try:
+                (proj / "escape.py").symlink_to(secret_file)
+            except OSError as exc:
+                if getattr(exc, "winerror", None) == 1314:
+                    self.skipTest("Windows symlink privilege unavailable")
+                raise
 
             scan = luma_gate.scan_repo(proj)
             self.assertFalse(scan["passed"])

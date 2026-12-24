@@ -17,6 +17,6 @@ Use this skill for internet research, product/service comparisons, travel option
    - Provide a 3-bullet TL;DR, key facts/numbers, and actionable takeaways.
 4. **Mandatory Attribution:** Include clickable Markdown links to the actual sources consulted, with publication or check dates where relevant.
 
-Varsa `~/.luma-life/tercihlerim.md` dosyasındaki dil ve iş akışı tercihlerini mevcut istekle uyumlu olduğu ölçüde kullan.
+Respect local preferences in `~/.luma-life/preferences.md` or the legacy `tercihlerim.md` when compatible with the current request.
 
-Akademik çalışmalarda önce varsa ödev yönergesini ve izin verilen yardımı kontrol et. Kaynakla birlikte sayfa veya tabloyu, verinin kapsamını ve yapılan hesabı ver. İddianın veriyle çeliştiği yerleri açıkça belirt. Benzerlik puanı tahmin etme.
+Check assignment rules and permitted assistance. Cite pages or tables, data scope and calculations. Flag contradictions. Never estimate similarity scores.

@@ -1,16 +1,16 @@
 ---
 name: luma-visual-qa
-description: Web arayüzü değişikliği sonrası mobil ve masaüstü taşma, kırpılma ve görsel regresyon denetimi.
+description: Check mobile and desktop layouts for clipping, overflow and visual regressions.
 ---
 
-# luma-visual-qa
+# Visual Qa
 
-Aynı ekranı düzenleme öncesinde --baseline olmadan onceki dizinine al. Sonrasında aynı fixture ve görünümle karşılaştır. 390 ve 1440 PNG dosyalarını incele. changedBox değişen piksel sınırıdır. Dinamik içerik ve amaçlı farkları ayır. Erişilemeyen ekranları bildirmeyi unutma. Yalnız güvenilir, yan etkisiz yerel test sayfasında çalıştır. GET veri yazabilir. Gerçek kullanıcı verisi içeren görüntüleri saklama. Çıktı için yeni geçici dizin adı kullan.
+Capture the same screen in `before` without `--baseline` before editing. Compare the same fixture and viewport afterwards. Inspect the 390 and 1440 pixel PNGs. The changedBox field bounds changed pixels. Distinguish dynamic content and intended differences. Report inaccessible screens. Use a fresh temporary output directory and trusted, side-effect-free local pages only. Even GET requests can write data. Never retain screenshots containing real user data.
 
-Proje kökünde örnek komutu gerçek girdilere uyarla.
+Adapt this example at the project root.
 
 ```sh
-~/.luma-life/bin/luma-suite visual yeni http://127.0.0.1:8080/ --ready main --baseline onceki
+~/.luma-life/bin/luma-suite visual after http://127.0.0.1:8080/ --ready main --baseline before
 ```
 
-Araç yoksa proje içi eşdeğer kontrolü uygula ve doğrulama sınırını belirt.
+If the tool is unavailable, run an equivalent project check and describe its limits.

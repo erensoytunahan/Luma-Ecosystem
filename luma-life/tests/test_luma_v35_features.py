@@ -203,7 +203,12 @@ class LumaV35FeaturesTests(unittest.TestCase):
         outside.mkdir()
         alt_home = self.root / "sym_home"
         alt_home.mkdir()
-        (alt_home / "vault").symlink_to(outside)
+        try:
+            (alt_home / "vault").symlink_to(outside, target_is_directory=True)
+        except OSError as exc:
+            if getattr(exc, "winerror", None) == 1314:
+                self.skipTest("Windows symlink privilege unavailable")
+            raise
         os.environ["LUMA_LIFE_HOME"] = str(alt_home)
         with self.assertRaises(PermissionError):
             luma_vault.vault_dir()

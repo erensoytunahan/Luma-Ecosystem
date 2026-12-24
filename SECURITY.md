@@ -10,7 +10,7 @@ Luma Ecosystem is designed to be **local-first, minimal, and transparent**.
 
 ## Safety Design
 - **Research ≠ Execution:** Proposals created in `luma-life evolve` are validated data files staged in `~/.luma-life/evolve/inbox/`. Embedded text is never executed as shell commands.
-- **Snapshot & Rollback:** Applying a proposal or running `luma_update.py` automatically creates a local snapshot first so you can roll back cleanly.
+- **Snapshot & Rollback:** Setup stores unencrypted recovery copies under `~/.luma-recovery`. Keep them private. [Rollback](docs/upgrade.md) switches integrations without reverting live data.
 - **Zip-Slip & Symlink Protection:** Both `luma-core restore` and `luma-life restore` validate archive entries before extraction, blocking absolute paths, `..` traversal, and symlink entries.
 - **Local Dashboard CSP:** Generated `dashboard.html` includes a strict `Content-Security-Policy` meta tag (`default-src 'none'`) and HTML-escapes all user-supplied text.
 - **Confirm Before Destructive Actions:** Assistant rules require explicit approval before deleting files, sending messages, or running irreversible commands.

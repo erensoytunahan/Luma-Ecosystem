@@ -13,10 +13,10 @@ Use this skill for practical software development, script creation, and bug fixi
 3. **Targeted Edits:** Preserve existing working behavior; avoid rewriting unrelated code.
 4. **Verify Before Done:** Run the app, script, or test command and report the real result plus exact run instructions.
 
-## Çok dosyalı değişiklikler
+## Multi-file changes
 
-- Proje yönergelerini, bekleyen kullanıcı değişikliklerini, paket ve kilit dosyalarını incele. Hata için en küçük tekrar senaryosunu bul. Bilinmeyen projelerde kurulum ve test betiklerini çalıştırmadan önce yan etkilerini kontrol et.
-- Veri modeli, API ve arayüz arasındaki akışı takip et. Şema veya sözleşme değişiyorsa eski verilerle uyumluluğu ve geri dönüş yolunu doğrula.
-- Önce etkilenen davranışı test et, ardından ilgili test grubunu çalıştır. Son farkı incele. Sırları ve kullanıcı verilerini örnek çıktılardan çıkar.
+- Review project rules, pending work, packages and lockfiles. Reproduce bugs minimally. Check unfamiliar scripts for side effects before running them.
+- Trace changes across data, API and UI. Verify compatibility and rollback for schema or contract changes.
+- Test affected behavior first, then run the relevant suite. Review the diff and remove private data from examples.
 
-Varsa `~/.luma-life/tercihlerim.md` dosyasındaki dil ve iş akışı tercihlerini mevcut istekle uyumlu olduğu ölçüde kullan.
+Respect local preferences in `~/.luma-life/preferences.md` or the legacy `tercihlerim.md` when compatible with the current request.

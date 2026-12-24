@@ -1,44 +1,22 @@
 # Luma Life
 
-**Luma Life**, günlük planlama, haftalık değerlendirme, kişisel notlar, görevler, basit harcama takibi, öğrenme koçluğu ve karmaşık teknik/mühendislik konularında anlaşılır kişisel danışmanlık sunan modüldür.
+[Quick start](../README.md)
 
-Tüm veriler yalnızca kendi bilgisayarınızda `~/.luma-life/luma.db` dosyasında saklanır.
+Keep tasks, notes, expenses and a searchable vault on your device.
 
-## Yetenekler (6 Skill)
+Run from the package root
 
-- **`luma-adapt`**: Yerel profiline (`~/.luma-life/profile.json`) göre dil, seviye (`beginner`/`learner`/`pro`) ve alan adaptasyonu; dağınık istekleri sade plana çevirir.
-- **`luma-evolve`**: Alanına özel skill, şablon ve kural önerilerini ortak çekirdeği bozmadan güvenli Upgrade Inbox ve geri alınabilir snapshot ile yönetir.
-- **`luma-daily`**: Günlük özetler, görevler, notlar, seyahat/alışveriş listeleri ve basit harcama takibi.
-- **`luma-weekly-review`**: Haftalık kapanış, geciken işler, bütçe özeti ve gelecek haftanın ilk 3 önceliği.
-- **`luma-advisor`**: Yazılım, mühendislik, donanım, güvenlik ve karmaşık teknik konularda sade açıklama ve karar desteği.
-- **`luma-learning`**: Karmaşık konuları günlük benzetmeler, kısa çalışma planları ve pekiştirme sorularıyla öğreten kişisel koç.
-
-## Uzman Ajan
-
-- **`life-coordinator`**: Günlük planları, hatırlatmaları ve teknik/kişisel kararları tek bir sade akışta toplar.
-
-## Hızlı CLI Komutları
-
-### macOS / Linux
-
-```bash
-./bin/luma-life init
-./bin/luma-life profile show
-./bin/luma-life evolve inbox
-./bin/luma-life brief
-./bin/luma-life dashboard
-./bin/luma-life weekly --save
-./bin/luma-life task add "Fatura ödemesini kontrol et" --due 2026-12-20 --priority high
-./bin/luma-life note add "Hafta sonu planı" --body "Cumartesi sabah yürüyüş + kahve" --tag kisisel
-./bin/luma-life budget status
-./bin/luma-life export --format md --output ~/Desktop/luma-yedek.md
+```
+python3 luma-life/scripts/luma_life.py app
 ```
 
-### Windows
+## Skills
 
-```powershell
-.\bin\luma-life.cmd brief
-.\bin\luma-life.cmd dashboard
-.\bin\luma-life.cmd weekly --save
-.\bin\luma-life.cmd budget status
-```
+- [luma-adapt](skills/luma-adapt/SKILL.md)
+- [luma-advisor](skills/luma-advisor/SKILL.md)
+- [luma-daily](skills/luma-daily/SKILL.md)
+- [luma-editorial](skills/luma-editorial/SKILL.md)
+- [luma-evolve](skills/luma-evolve/SKILL.md)
+- [luma-learning](skills/luma-learning/SKILL.md)
+- [luma-quota](skills/luma-quota/SKILL.md)
+- [luma-weekly-review](skills/luma-weekly-review/SKILL.md)

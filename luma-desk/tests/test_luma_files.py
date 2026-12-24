@@ -51,12 +51,12 @@ class TestLumaFilesCLI(unittest.TestCase):
     def test_scan_duplicates_and_plan_apply(self) -> None:
         code, out = self.run_cli(["scan", str(self.root)])
         self.assertEqual(code, 0)
-        self.assertIn("Toplam dosya : 4", out)
+        self.assertIn("Total files : 4", out)
         self.assertIn("Documents", out)
 
         code, out = self.run_cli(["duplicates", str(self.root)])
         self.assertEqual(code, 0)
-        self.assertIn("Kopya grup sayısı     : 1", out)
+        self.assertIn("Duplicate groups     : 1", out)
         self.assertIn("report.pdf", out)
         self.assertIn("report_copy.pdf", out)
 
@@ -67,7 +67,7 @@ class TestLumaFilesCLI(unittest.TestCase):
 
         code, out = self.run_cli(["plan", str(self.root), "--apply"])
         self.assertEqual(code, 0)
-        self.assertIn("4 dosya kategori klasörlerine taşındı", out)
+        self.assertIn("4 files moved to category folders", out)
         self.assertTrue((self.root / "Documents" / "report.pdf").exists())
         self.assertTrue((self.root / "Images" / "photo.png").exists())
         self.assertTrue((self.root / "Spreadsheets" / "budget.xlsx").exists())

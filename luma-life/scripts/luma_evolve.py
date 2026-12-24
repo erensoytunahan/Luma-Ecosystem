@@ -383,7 +383,7 @@ def preview_upgrades(profile: dict[str, Any], db_file: Path) -> list[dict[str, A
     candidates: list[dict[str, Any]] = []
     domain = str(profile.get("domain", "general")).strip().lower()
     level = str(profile.get("skill_level", "beginner")).strip().lower()
-    lang = str(profile.get("language", "tr")).strip().lower()
+    lang = str(profile.get("language", "en")).strip().lower()
 
     pack = DOMAIN_PACKS.get(domain)
     if not pack:
@@ -416,12 +416,6 @@ def preview_upgrades(profile: dict[str, Any], db_file: Path) -> list[dict[str, A
             "- **Compare:** Compare A, B, and C in a short table with sources.\n"
             "- **Organize:** Check this folder and show a safe plan before moving anything.\n"
             "- **Learn:** Explain [topic] like I am new, using one everyday example.\n"
-            if lang == "en"
-            else "# Hızlı İstem Rehberi\n\n"
-            "Şu 3 basit kalıpla her işi hızlıca yaptırabilirsin:\n"
-            "- **Karşılaştır:** A, B ve C'yi güncel kaynaklı kısa tabloda karşılaştır.\n"
-            "- **Düzenle:** Bu klasörü incele ve hiçbir şeyi taşımadan güvenli plan göster.\n"
-            "- **Öğren:** [konu] başlığını sıfırdan günlük bir örnekle anlat.\n"
         )
         candidates.append({
             "slug": "prompt-coach-cheatsheet",
