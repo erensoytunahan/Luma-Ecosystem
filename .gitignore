@@ -3,12 +3,16 @@ __pycache__/
 *.py[cod]
 .venv/
 .env
+*.env
+.envrc
+.npmrc
 .env.*
 !.env.example
 *.db
 *.db-*
 *.sqlite*
 .luma-life/
+.luma-recovery/
 dashboard.html
 backups/
 reports/
