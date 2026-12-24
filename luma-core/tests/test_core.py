@@ -1,4 +1,5 @@
 import sys, os, sqlite3, tempfile, unittest, subprocess, zipfile, runpy
+from contextlib import closing
 from pathlib import Path
 
 core = Path(__file__).resolve().parents[1] / "luma-core"
@@ -14,7 +15,7 @@ class TestCore(unittest.TestCase):
     def test_restore(self):
         with tempfile.TemporaryDirectory() as t:
             root = Path(t)
-            with sqlite3.connect(root / "luma.db") as db:
+            with closing(sqlite3.connect(root / "luma.db")) as db:
                 db.execute("create table a (id integer)")
             (root / "extensions").mkdir()
             (root / "extensions/test.md").write_text("örnek")

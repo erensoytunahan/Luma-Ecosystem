@@ -466,9 +466,17 @@ def analyze_file(
         cur = root_real
         for part in rel.parts:
             cur = cur / part
-            if cur.is_symlink():
+            if part == ".." or cur.is_symlink() or getattr(cur, "is_junction", lambda: False)():
                 raise ValueError(f"Refusing to traverse symlink: {part}")
 
+    # Windows does not provide O_NOFOLLOW. Check the entry before opening
+    # and compare its identity with the handle before reading any bytes.
+    try:
+        entry = target.lstat()
+    except OSError as exc:
+        raise ValueError(f"Cannot inspect file: {target.name}") from exc
+    if not stat.S_ISREG(entry.st_mode) or getattr(entry, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0):
+        raise ValueError(f"Expected a regular file without links: {target.name}")
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
     try:
         fd = os.open(str(target), flags)
@@ -477,7 +485,7 @@ def analyze_file(
 
     try:
         st = os.fstat(fd)
-        if not stat.S_ISREG(st.st_mode):
+        if not stat.S_ISREG(st.st_mode) or not os.path.samestat(entry, st):
             raise ValueError(f"Target is not a regular file: {target.name}")
         if st.st_size > max_bytes:
             raise ValueError(f"File exceeds size limit ({max_bytes} bytes): {target.name}")

@@ -16,6 +16,7 @@ import sys
 import tempfile
 import webbrowser
 import zipfile
+from contextlib import closing
 from pathlib import Path
 
 _SCRIPT_DIR = str(Path(__file__).resolve().parent)
@@ -231,7 +232,11 @@ def cmd_project(args: argparse.Namespace) -> int:
 
 
 def cmd_task(args: argparse.Namespace) -> int:
-    conn = get_conn()
+    with closing(get_conn()) as conn:
+        return _task(args, conn)
+
+
+def _task(args: argparse.Namespace, conn: sqlite3.Connection) -> int:
     action = args.task_action
 
     if action == "add":
@@ -266,7 +271,6 @@ def cmd_task(args: argparse.Namespace) -> int:
         conn.commit()
         if cur.rowcount == 0:
             print(f"[WARN] Task not found: #{args.id}", file=sys.stderr)
-            conn.close()
             return 1
         print(f"[OK] Task completed: #{args.id}")
     elif action == "remove":
@@ -274,16 +278,18 @@ def cmd_task(args: argparse.Namespace) -> int:
         conn.commit()
         if cur.rowcount == 0:
             print(f"[WARN] Task not found: #{args.id}", file=sys.stderr)
-            conn.close()
             return 1
         print(f"[OK] Task deleted: #{args.id}")
 
-    conn.close()
     return 0
 
 
 def cmd_note(args: argparse.Namespace) -> int:
-    conn = get_conn()
+    with closing(get_conn()) as conn:
+        return _note(args, conn)
+
+
+def _note(args: argparse.Namespace, conn: sqlite3.Connection) -> int:
     action = args.note_action
 
     if action == "add":
@@ -326,16 +332,18 @@ def cmd_note(args: argparse.Namespace) -> int:
         conn.commit()
         if cur.rowcount == 0:
             print(f"[WARN] Note not found: #{args.id}", file=sys.stderr)
-            conn.close()
             return 1
         print(f"[OK] Note deleted: #{args.id}")
 
-    conn.close()
     return 0
 
 
 def cmd_budget(args: argparse.Namespace) -> int:
-    conn = get_conn()
+    with closing(get_conn()) as conn:
+        return _budget(args, conn)
+
+
+def _budget(args: argparse.Namespace, conn: sqlite3.Connection) -> int:
     action = args.budget_action
     active_currency = get_setting(conn, "currency", DEFAULT_CURRENCY)
 
@@ -389,7 +397,6 @@ def cmd_budget(args: argparse.Namespace) -> int:
             for r in rows:
                 print(f"  * {r['category']} ({r['currency']}): {float(r['subtotal']):.2f} {r['currency']}")
 
-    conn.close()
     return 0
 
 

@@ -313,6 +313,14 @@ def learn_from_texts(
 
 def _read_regular_utf8(path: str | Path, *, max_bytes: int = MAX_SAMPLE_BYTES) -> str:
     target = Path(path).expanduser()
+    # Windows does not provide O_NOFOLLOW. Check the entry before opening
+    # and compare its identity with the handle before reading any bytes.
+    try:
+        entry = target.lstat()
+    except OSError as exc:
+        raise ValueError(f"Cannot inspect file: {target.name}") from exc
+    if not stat.S_ISREG(entry.st_mode) or getattr(entry, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0):
+        raise ValueError(f"Expected a regular file without links: {target.name}")
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
     try:
         fd = os.open(str(target), flags)
@@ -320,7 +328,7 @@ def _read_regular_utf8(path: str | Path, *, max_bytes: int = MAX_SAMPLE_BYTES) -
         raise ValueError(f"File not found, symlink, or unreadable: {target.name}") from exc
     try:
         st = os.fstat(fd)
-        if not stat.S_ISREG(st.st_mode):
+        if not stat.S_ISREG(st.st_mode) or not os.path.samestat(entry, st):
             raise ValueError(f"Target is not a regular file: {target.name}")
         if st.st_size > max_bytes:
             raise ValueError(f"File exceeds size limit ({max_bytes} bytes): {target.name}")
