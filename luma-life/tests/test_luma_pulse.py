@@ -196,7 +196,10 @@ class TestLumaPulseAndClosedLoop(unittest.TestCase):
             # Unauthorized GET /api/vault/read must return 403
             with self.assertRaises(urllib.error.HTTPError) as ctx:
                 urllib.request.urlopen(f"{base_url}/api/vault/read?ref=target-hub", timeout=5)
-            self.assertEqual(ctx.exception.code, 403)
+            try:
+                self.assertEqual(ctx.exception.code, 403)
+            finally:
+                ctx.exception.close()
 
             # Authorized GET /api/vault/read returns note + backlinks
             req = urllib.request.Request(
